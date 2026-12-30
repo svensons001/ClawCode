@@ -25,3 +25,12 @@ Three workflows come along from the gateway fork:
 - `branch-issue.yml` - opens an issue for every new branch and hands it to the reusable ClawSweeper workflow.
 - `copilot-dispatch.yml` - assigns an issue to Copilot once a human adds the `copilot-ready` label. Needs the `COPILOT_DISPATCH_TOKEN` secret in this repository.
 - `copilot-dispatch-report.yml` - posts the dispatch report back on the issue.
+
+## Built on OpenCode
+
+ClawCode works on top of OpenCode, the coding agent by Anomaly (MIT).
+
+- Upstream: https://github.com/anomalyco/opencode - default branch is `dev`
+- Our fork: https://github.com/svensons001/opencode
+
+Anything that touches the agent itself goes through a branch off `dev` and a pull request upstream. This repository keeps the cowork material; it is not a modified copy of the engine.
