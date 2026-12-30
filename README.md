@@ -17,3 +17,11 @@ Elsewhere:
 ## Working agreement
 
 Three files describe how this cowork works: `AGENTS.md` (rules), `SOUL.md` (voice and tone), `USER.md` (the person it works for). They are the live versions from the gateway workspace, with private addresses masked.
+
+## Automation
+
+Three workflows come along from the gateway fork:
+
+- `branch-issue.yml` - opens an issue for every new branch and hands it to the reusable ClawSweeper workflow.
+- `copilot-dispatch.yml` - assigns an issue to Copilot once a human adds the `copilot-ready` label. Needs the `COPILOT_DISPATCH_TOKEN` secret in this repository.
+- `copilot-dispatch-report.yml` - posts the dispatch report back on the issue.
