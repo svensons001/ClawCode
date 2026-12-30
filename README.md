@@ -1,8 +1,6 @@
 # ClawCode
 
----
 **coming soon** - the first pieces are being prepared.
----
 
 An **exclusive OpenClaw cowork** - the shared working space for what Clowy and I build around OpenClaw.
 
