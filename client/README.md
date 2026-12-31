@@ -58,6 +58,26 @@ database the CLI uses. Without it the engine would create an empty channel
 database (`opencode-main.db`) and show no history. If another engine uses the
 same file at the same time, SQLite handles it through WAL and locks.
 
+## Updates
+
+The AppImage updates itself. Every release carries `latest.json` next to the
+binary, reachable at a stable URL:
+
+    https://github.com/svensons001/ClawCode/releases/latest/download/latest.json
+
+The client asks it on start, compares versions and shows an "Update" button in the
+sidebar (progress while downloading, then "Restart"). The new file is checked
+against `sha256` and renamed over `~/AppImages/clawcode/ClawCode.AppImage`; a rename
+over a running AppImage is safe because the process keeps its own inode, so the
+next start runs the new build.
+
+Delta downloads are prepared: releases also carry `<AppImage>.zsync`, and the
+client tries `zsync` first (measured: 3,681 bytes instead of 236 MB on a
+range-capable host). GitHub answers asset URLs with a redirect and zsync does not
+follow those, so against GitHub the client falls back to the full download. A
+small update server without redirects would enable deltas; `CLAWCODE_UPDATE_URL`
+points the client at any other channel.
+
 ## Releases
 
 `bun run release` is the whole path: secret check on the repository, build,

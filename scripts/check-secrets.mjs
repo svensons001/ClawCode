@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, extname } from "node:path";
+import { join, relative, extname, resolve } from "node:path";
 
 const PATTERNS = [
   { name: "provider key (sk-sp-, Alibaba/Qwen style)", re: /sk-sp-[A-Za-z0-9._-]{8,}/ },
@@ -185,7 +185,9 @@ function scanRepo(findings) {
   return files.length;
 }
 
-function scanAppImage(app, findings) {
+function scanAppImage(appInput, findings) {
+  // execFileSync runs with the scratch directory as cwd, so the path must be absolute.
+  const app = resolve(appInput);
   const work = mkdtempSync(join(tmpdir(), "clawcode-secretcheck-"));
   try {
     execFileSync(app, ["--appimage-extract", "resources/web/*"], { cwd: work, stdio: "ignore" });

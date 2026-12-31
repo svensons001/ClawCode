@@ -449,6 +449,69 @@ $("input").addEventListener("keydown", (e) => {
   }
 });
 
+/* ---------- Update channel ---------- */
+
+async function checkUpdate(force = false) {
+  let info;
+  try {
+    const res = await fetch(`/api/update${force ? "?force=1" : ""}`);
+    if (!res.ok) return; // web frontend without the desktop updater
+    info = await res.json();
+  } catch {
+    return;
+  }
+  const btn = $("update-btn");
+  if (!btn) return;
+  if (!info.available) {
+    btn.hidden = true;
+    if (info.status === "error" && force) {
+      btn.hidden = false;
+      btn.textContent = "Update check failed";
+      btn.title = info.message ?? "";
+    }
+    return;
+  }
+  btn.hidden = false;
+  btn.textContent = `Update ${info.latest}`;
+  btn.title = `${info.deltaPossible ? "Delta download" : "Full download"} · ${Math.round((info.size ?? 0) / 1024 / 1024)} MB`;
+  btn.onclick = () => runUpdate(info, btn);
+}
+
+async function runUpdate(info, btn) {
+  btn.disabled = true;
+  btn.textContent = "Starting …";
+  const applying = fetch("/api/update/apply", { method: "POST" }).catch(() => null);
+
+  const poll = setInterval(async () => {
+    try {
+      const status = await (await fetch("/api/update/status")).json();
+      if (status.status === "downloading") btn.textContent = `${Math.round(status.progress)}%`;
+      else if (status.status === "verifying") btn.textContent = "Checking …";
+      else if (status.status === "ready") btn.textContent = "Restart";
+      else if (status.status === "error") btn.textContent = "Failed";
+    } catch {}
+  }, 700);
+
+  const result = await (await applying)?.json().catch(() => null);
+  clearInterval(poll);
+
+  if (!result?.ok) {
+    btn.disabled = false;
+    btn.textContent = "Update failed";
+    btn.title = result?.error ?? "unknown error";
+    return;
+  }
+
+  btn.textContent = "Restart";
+  btn.disabled = false;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    btn.textContent = "Restarting …";
+    await fetch("/api/update/install", { method: "POST" }).catch(() => null);
+    await fetch("/api/update/relaunch", { method: "POST" }).catch(() => null);
+  };
+}
+
 $("session-search").addEventListener("input", () => {
   clearTimeout(state.searchTimer);
   state.searchTimer = setTimeout(() => loadSessions(), 250);
@@ -456,6 +519,8 @@ $("session-search").addEventListener("input", () => {
 
 loadStatus();
 loadSessions();
+checkUpdate();
+setInterval(() => checkUpdate(), 6 * 60 * 60 * 1000);
 setInterval(loadSessions, 20000);
 setInterval(() => refreshMessages(false), 8000);
 setInterval(loadPermissions, 6000);

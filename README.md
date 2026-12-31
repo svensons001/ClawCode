@@ -19,11 +19,14 @@ Elsewhere:
 
 Ready to run, no installation:
 
-**[ClawCode 0.7.3 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.7.3/ClawCode-0.7.3-x86_64.AppImage)**
+**[ClawCode 0.8.1 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.8.1/ClawCode-0.8.1-x86_64.AppImage)**
+
+From 0.8.1 on the app updates itself: it reads
+`releases/latest/download/latest.json` and offers the update in the sidebar.
 
 ```sh
-chmod +x ClawCode-0.7.3-x86_64.AppImage
-./ClawCode-0.7.3-x86_64.AppImage
+chmod +x ClawCode-0.8.1-x86_64.AppImage
+./ClawCode-0.8.1-x86_64.AppImage
 ```
 
 The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`

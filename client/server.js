@@ -7,6 +7,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const os = require("node:os");
 const { WebSocketServer, WebSocket: WsClient } = require("ws");
+const updater = require("./updater.js");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -100,6 +101,44 @@ function startServer({ webDir, upstream, password, meta }) {
       if (url.pathname === "/api/status") {
         res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify(meta()));
+        return;
+      }
+
+      if (url.pathname === "/api/update") {
+        const info = await updater.checkForUpdate({
+          currentVersion: meta().app,
+          force: url.searchParams.get("force") === "1",
+        });
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(info));
+        return;
+      }
+
+      if (url.pathname === "/api/update/apply") {
+        const result = await updater.applyUpdate();
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
+      if (url.pathname === "/api/update/install") {
+        const result = updater.installUpdate();
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(result));
+        return;
+      }
+
+      if (url.pathname === "/api/update/relaunch") {
+        const result = updater.relaunch();
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(result));
+        setTimeout(() => process.exit(0), 400);
+        return;
+      }
+
+      if (url.pathname === "/api/update/status") {
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(updater.snapshot()));
         return;
       }
 
