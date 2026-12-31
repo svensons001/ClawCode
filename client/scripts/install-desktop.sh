@@ -12,8 +12,12 @@ mkdir -p "$DEST" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hic
 # Stable name: the updater swaps this file in place, so a versioned name would
 # leave the next start on the old build.
 rm -f "$DEST"/ClawCode-*.AppImage
-cp "$APP" "$DEST/ClawCode.AppImage"
-chmod +x "$DEST/ClawCode.AppImage"
+# Ein laufendes AppImage ist als FUSE-Mount offen; ein cp darauf scheitert mit
+# "busy". Erst daneben schreiben, dann umbenennen - ein rename tauscht nur den
+# Verzeichniseintrag und ist auch dann erlaubt.
+cp "$APP" "$DEST/ClawCode.AppImage.new"
+chmod +x "$DEST/ClawCode.AppImage.new"
+mv -f "$DEST/ClawCode.AppImage.new" "$DEST/ClawCode.AppImage"
 cp build/icon.png "$HOME/.local/share/icons/hicolor/512x512/apps/clawcode.png"
 
 cat > "$HOME/.local/share/applications/clawcode.desktop" <<DESKTOP
