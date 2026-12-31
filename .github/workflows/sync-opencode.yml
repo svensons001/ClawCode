@@ -21,7 +21,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.COPILOT_DISPATCH_TOKEN }}
 
       - name: Identity
         run: |
@@ -40,5 +39,9 @@ jobs:
           fi
           git merge --allow-unrelated-histories -X ours --no-edit FETCH_HEAD
 
-      - name: Push
-        run: git push origin HEAD:main
+      - name: Push with PAT
+        env:
+          SYNC_TOKEN: ${{ secrets.COPILOT_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then echo "::error::SYNC_TOKEN fehlt"; exit 1; fi
+          git -c http.extraheader="AUTHORIZATION: basic $(printf "x-access-token:%s" "$SYNC_TOKEN" | base64 -w0)" push origin HEAD:main
