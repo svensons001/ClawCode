@@ -15,6 +15,21 @@ Elsewhere:
 - Voice pass: https://github.com/svensons001/openclaw-voice-pass
 - MCP connectors between gateway and desktop: https://github.com/svensons001/OpenClaw_MCP_Connect
 
+## Download
+
+Ready to run, no installation:
+
+**[ClawCode 0.1.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.1.0/ClawCode-0.1.0-x86_64.AppImage)**
+
+```sh
+chmod +x ClawCode-0.1.0-x86_64.AppImage
+./ClawCode-0.1.0-x86_64.AppImage
+```
+
+The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`
+on Ubuntu 24.04+); otherwise run it with `--appimage-extract-and-run`. All
+releases: https://github.com/svensons001/ClawCode/releases
+
 ## Working agreement
 
 Three files describe how this cowork works: `AGENTS.md` (rules), `SOUL.md` (voice and tone), `USER.md` (the person it works for). They are the live versions from the gateway workspace, with private addresses masked.

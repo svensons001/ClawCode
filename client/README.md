@@ -58,6 +58,18 @@ database the CLI uses. Without it the engine would create an empty channel
 database (`opencode-main.db`) and show no history. If another engine uses the
 same file at the same time, SQLite handles it through WAL and locks.
 
+## Releases
+
+Built AppImages are published as GitHub release assets, not committed – a single
+file above 100 MB is rejected by git. `bun run dist` builds, then:
+
+```sh
+# asset zu einem Tag hochladen (Token aus dem askpass-Setup)
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
+  --data-binary @dist/ClawCode-<version>-x86_64.AppImage \
+  "https://uploads.github.com/repos/svensons001/ClawCode/releases/<id>/assets?name=ClawCode-<version>-x86_64.AppImage"
+```
+
 ## State
 
 - Window, engine start, proxy, external links in the system browser: working
