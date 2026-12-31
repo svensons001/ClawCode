@@ -210,15 +210,75 @@ async function applyVoice(json: any, directory?: string | null, sessionID?: stri
   return json;
 }
 
+// The engine's terminal is a WebSocket with basic auth; the browser cannot set
+// that header, so the server opens the upstream socket and pipes both ways.
+const upstreamWs = upstream.replace(/^http/, "ws");
+
 const server = Bun.serve({
   port,
   hostname: "127.0.0.1",
   idleTimeout: 0,
-  async fetch(req) {
+  websocket: {
+    open(ws) {
+      // Keystrokes can arrive before the upstream socket is open; keep them.
+      const data = ws.data as { ptyID: string; directory?: string; upstream?: WebSocket; queue?: unknown[]; open?: boolean };
+      data.queue = [];
+      const query = data.directory ? `?location%5Bdirectory%5D=${encodeURIComponent(data.directory)}` : "";
+      const up = new WebSocket(`${upstreamWs}/api/pty/${data.ptyID}/connect${query}`, {
+        headers: { authorization: authHeader },
+      } as unknown as string[]);
+      data.upstream = up;
+      up.onopen = () => {
+        data.open = true;
+        for (const item of data.queue ?? []) {
+          try {
+            up.send(item as string);
+          } catch {}
+        }
+        data.queue = [];
+      };
+      up.onmessage = (event) => {
+        try {
+          ws.send(event.data as string);
+        } catch {}
+      };
+      up.onclose = () => {
+        try {
+          ws.close();
+        } catch {}
+      };
+      up.onerror = () => {};
+    },
+    message(ws, message) {
+      const data = ws.data as { upstream?: WebSocket; queue?: unknown[]; open?: boolean };
+      if (data.open && data.upstream) {
+        try {
+          data.upstream.send(message as string);
+        } catch {}
+      } else {
+        data.queue?.push(message);
+      }
+    },
+    close(ws) {
+      const data = ws.data as { upstream?: WebSocket };
+      try {
+        data.upstream?.close();
+      } catch {}
+    },
+  },
+  async fetch(req, srv) {
     const url = new URL(req.url);
 
     if (url.pathname === "/api/status") {
       return Response.json(await status(), { headers: { "cache-control": "no-store" } });
+    }
+
+    const ptyMatch = url.pathname.match(/^\/pty-ws\/([^/]+)$/);
+    if (ptyMatch) {
+      const ok = srv.upgrade(req, {
+        data: { ptyID: decodeURIComponent(ptyMatch[1]), directory: url.searchParams.get("directory") ?? undefined },
+      });
+      return ok ? undefined : new Response("upgrade failed", { status: 400 });
     }
 
     if (url.pathname === "/api/voice/state") {

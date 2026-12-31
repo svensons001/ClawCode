@@ -1,6 +1,7 @@
 import { markdown } from "./markdown.js";
 import { openSettings } from "./settings.js";
 import { openChanges, refreshCount } from "./changes.js";
+import { openTerminal } from "./terminal.js";
 
 const $ = (id) => document.getElementById(id);
 const api = (path, init) =>
@@ -251,6 +252,11 @@ async function send(text) {
     $("send").disabled = false;
   }
 }
+
+$("open-terminal").onclick = () => {
+  const session = state.sessions.find((s) => s.id === state.current) ?? null;
+  openTerminal(session);
+};
 
 $("open-changes").onclick = () => {
   const session = state.sessions.find((s) => s.id === state.current) ?? null;

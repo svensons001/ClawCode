@@ -47,6 +47,17 @@ The directory is the session's location and can be typed over in the panel — a
 session started in the home directory can inspect `~/ClawCode` without leaving
 the window. The chip carries the number of changed files for the open session.
 
+## Terminal
+
+The "Terminal" chip opens a shell in the session's directory, rendered with
+xterm.js (`web/vendor/`). The engine's terminal is a WebSocket that needs basic
+auth, which a browser cannot send, so both servers proxy it at
+`/pty-ws/<ptyID>?directory=…`: they open the upstream socket with the credentials
+and pipe both ways, keeping keystrokes typed before the upstream connection is
+open. The engine also sends control frames over the same socket (a NUL-prefixed
+cursor frame and a JSON echo of our own input), so `terminal.js` demultiplexes the
+stream: JSON control frames are dropped, the rest goes to the terminal.
+
 ## Settings
 
 The gear in the sidebar opens a settings panel with its own sections:
@@ -98,6 +109,8 @@ web/
   app.js       sessions, messages, permissions, sending, live updates
   settings.js  settings panel: models, voice, agents, providers, MCP, permissions, general
   changes.js   changes panel with file list and diff
+  terminal.js  shell panel on the engine's PTY
+  vendor/      xterm.js and the fit addon (vendored, no build step)
   voice-pass.mjs  the voice pass, shared by both servers
   markdown.js  markdown renderer
 ```

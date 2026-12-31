@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const os = require("node:os");
+const { WebSocketServer, WebSocket: WsClient } = require("ws");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -254,6 +255,69 @@ function startServer({ webDir, upstream, password, meta }) {
         "cache-control": "no-store",
       });
       fs.createReadStream(file).pipe(res);
+    });
+
+    // Terminal: the engine's PTY is a WebSocket with basic auth, which the
+    // window cannot set. The client opens the upstream socket and pipes it.
+    const wss = new WebSocketServer({ noServer: true });
+    const upstreamWs = upstream.replace(/^http/, "ws");
+
+    server.on("upgrade", (req, socket, head) => {
+      const url = new URL(req.url, "http://127.0.0.1");
+      const match = url.pathname.match(/^\/pty-ws\/([^/]+)$/);
+      if (!match) {
+        socket.destroy();
+        return;
+      }
+      const ptyID = decodeURIComponent(match[1]);
+      const directory = url.searchParams.get("directory");
+      wss.handleUpgrade(req, socket, head, (client) => {
+        const query = directory ? `?location%5Bdirectory%5D=${encodeURIComponent(directory)}` : "";
+        const target = `${upstreamWs}/api/pty/${ptyID}/connect${query}`;
+        const upstreamSocket = new WsClient(target, { headers: { authorization: auth } });
+        const queue = [];
+        let open = false;
+
+        upstreamSocket.on("open", () => {
+          open = true;
+          for (const item of queue.splice(0)) {
+            try {
+              upstreamSocket.send(item);
+            } catch {}
+          }
+        });
+        upstreamSocket.on("message", (data, isBinary) => {
+          try {
+            client.send(data, { binary: isBinary });
+          } catch {}
+        });
+        upstreamSocket.on("close", () => {
+          try {
+            client.close();
+          } catch {}
+        });
+        upstreamSocket.on("error", () => {
+          try {
+            client.close();
+          } catch {}
+        });
+
+        client.on("message", (data) => {
+          if (open) {
+            try {
+              upstreamSocket.send(data);
+            } catch {}
+          } else {
+            queue.push(data);
+          }
+        });
+        client.on("close", () => {
+          try {
+            upstreamSocket.close();
+          } catch {}
+        });
+        client.on("error", () => {});
+      });
     });
 
     server.on("error", reject);

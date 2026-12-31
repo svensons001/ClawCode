@@ -1,7 +1,7 @@
 {
   "name": "clawcode-client",
   "productName": "ClawCode",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "ClawCode Cowork als Desktop-Client",
   "license": "MIT",
   "main": "main.js",
@@ -25,7 +25,8 @@
     "files": [
       "main.js",
       "server.js",
-      "preload.js"
+      "preload.js",
+      "node_modules/**/*"
     ],
     "extraResources": [
       {
@@ -52,5 +53,8 @@
       "artifactName": "ClawCode-${version}-${arch}.AppImage"
     }
   },
-  "author": "Sven Hotzkow"
+  "author": "Sven Hotzkow",
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
 }

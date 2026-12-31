@@ -641,3 +641,43 @@ body.changes-open { overflow: hidden; }
 }
 .chPath:hover { border-color: var(--line); }
 .chPath:focus { border-color: rgba(125, 211, 252, 0.4); color: var(--ink); }
+
+/* ---------- Terminal ---------- */
+
+body.terminal-open { overflow: hidden; }
+
+.termBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(4, 8, 16, 0.45);
+}
+.termBackdrop[hidden] { display: none; }
+
+.termPanel {
+  width: 100%;
+  height: min(52vh, 520px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: #0b1220;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.termHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.termTitle { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.termTitle h2 { margin: 0; font-size: 14px; }
+.termTitle .setMuted { margin: 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.termTools { display: flex; align-items: center; gap: 10px; }
+.termHost { padding: 8px 10px; min-height: 0; overflow: hidden; }
+.termHost .xterm { height: 100%; }
+.termHost .xterm-viewport { background: transparent !important; }
