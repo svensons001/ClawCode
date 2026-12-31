@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClawCode · feat. by opencode</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="glow"></div>
+    <header class="shell">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#g)" stroke="rgba(255,255,255,.18)" />
+          <path d="M18 44 C15 32 19 22 26 17" fill="none" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" />
+          <path d="M32 42 C32 30 32 22 32 15" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" />
+          <path d="M46 44 C49 32 45 22 38 17" fill="none" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" />
+          <path d="M15 47 C23 51 41 51 49 47" fill="none" stroke="#E2E8F0" stroke-width="3.5" stroke-linecap="round" opacity=".9" />
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#111827" />
+              <stop offset=".55" stop-color="#334155" />
+              <stop offset="1" stop-color="#64748B" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div>
+          <h1>ClawCode <span class="tag">feat. by opencode</span></h1>
+          <p class="sub">Exklusiver OpenClaw-Cowork · Arbeitsstand, Vereinbarung und Repos auf einen Blick</p>
+        </div>
+      </div>
+      <div class="chips" id="chips">
+        <span class="chip" id="chip-version">Version …</span>
+        <span class="chip" id="chip-branch">Branch …</span>
+        <span class="chip" id="chip-sync">Sync …</span>
+      </div>
+    </header>
+
+    <main class="shell grid">
+      <section class="card">
+        <h2>Letzter Commit</h2>
+        <p class="big" id="commit-subject">lädt …</p>
+        <dl class="kv">
+          <dt>SHA</dt><dd id="commit-sha" class="mono">–</dd>
+          <dt>Datum</dt><dd id="commit-date">–</dd>
+          <dt>Autor</dt><dd id="commit-author">–</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Letzter Sync aus opencode</h2>
+        <p class="big" id="sync-subject">lädt …</p>
+        <dl class="kv">
+          <dt>Alter</dt><dd id="sync-age">–</dd>
+          <dt>Quelle</dt><dd>svensons001/opencode <span class="muted">(dev)</span></dd>
+          <dt>Regel</dt><dd>täglich 03:17 · bei Konflikt gewinnen unsere Dateien</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Arbeitsvereinbarung</h2>
+        <ul class="links">
+          <li><a href="https://github.com/svensons001/ClawCode/blob/main/AGENTS.md">AGENTS.md</a><span>Regeln</span></li>
+          <li><a href="https://github.com/svensons001/ClawCode/blob/main/SOUL.md">SOUL.md</a><span>Ton und Persona</span></li>
+          <li><a href="https://github.com/svensons001/ClawCode/blob/main/USER.md">USER.md</a><span>der Mensch</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Repositories</h2>
+        <ul class="links">
+          <li><a href="https://github.com/svensons001/ClawCode">ClawCode</a><span>dieser Cowork</span></li>
+          <li><a href="https://github.com/svensons001/opencode">opencode</a><span>unser Fork</span></li>
+          <li><a href="https://github.com/anomalyco/opencode">anomalyco/opencode</a><span>Upstream</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>System</h2>
+        <dl class="kv" id="system">
+          <dt>Host</dt><dd id="sys-host">–</dd>
+          <dt>System</dt><dd id="sys-os">–</dd>
+          <dt>Kernel</dt><dd id="sys-kernel" class="mono">–</dd>
+          <dt>Laufzeit</dt><dd id="sys-bun" class="mono">–</dd>
+          <dt>Platz</dt><dd id="sys-disk">–</dd>
+          <dt>Server läuft</dt><dd id="sys-uptime">–</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Gegenstellen</h2>
+        <ul class="links">
+          <li><a href="http://127.0.0.1:18799" target="_blank" rel="noopener">Clowy Gateway</a><span>Control UI über Tunnel</span></li>
+          <li><a href="https://ai.lounge.ai/@svensons001" target="_blank" rel="noopener">AI Lounge</a><span>Veröffentlichungen</span></li>
+          <li><a href="https://artificialpersona.org" target="_blank" rel="noopener">Artificial Persona</a><span>Persona und Memory</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <span id="footer-info">ClawCode Webfrontend</span>
+      <span class="muted">MIT · gebaut mit Bun, ohne Framework</span>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>

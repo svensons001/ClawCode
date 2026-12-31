@@ -36,3 +36,10 @@ ClawCode works on top of OpenCode, the coding agent by Anomaly (MIT).
 - Our fork: https://github.com/svensons001/opencode
 
 Anything that touches the agent itself goes through a branch off `dev` and a pull request upstream. This repository keeps the cowork material; it is not a modified copy of the engine.
+
+## Web frontend
+
+`web/` enthält ein leichtes, read-only Webfrontend im Clowy-Stil: Arbeitsstand,
+letzter Sync aus opencode, Arbeitsvereinbarung und die Repositories auf einer
+Seite. Start mit `bun run web/server.ts` (Standard: http://127.0.0.1:4321).
+Details in [`web/README.md`](web/README.md).
