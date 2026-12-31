@@ -1,7 +1,7 @@
 {
   "name": "clawcode-client",
   "productName": "ClawCode",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "ClawCode Cowork als Desktop-Client",
   "license": "MIT",
   "main": "main.js",
@@ -9,7 +9,8 @@
     "start": "electron .",
     "dist": "sh scripts/prepare-engine.sh && electron-builder --linux AppImage",
     "prepare-engine": "sh scripts/prepare-engine.sh",
-    "install-desktop": "sh scripts/install-desktop.sh"
+    "install-desktop": "sh scripts/install-desktop.sh",
+    "smoke": "sh scripts/smoke.sh"
   },
   "devDependencies": {
     "electron": "^33.2.0",

@@ -11,11 +11,17 @@ const { WebSocketServer, WebSocket: WsClient } = require("ws");
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  // ES modules are .mjs here; without a JavaScript type the browser refuses to
+  // execute them and the whole UI stays dead.
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".json": "application/json",
   ".woff2": "font/woff2",
+  ".map": "application/json",
+  ".ico": "image/x-icon",
+  ".webp": "image/webp",
 };
 
 // Stored provider keys never leave the main process: the UI only needs to know
