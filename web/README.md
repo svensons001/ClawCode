@@ -47,6 +47,13 @@ The directory is the session's location and can be typed over in the panel — a
 session started in the home directory can inspect `~/ClawCode` without leaving
 the window. The chip carries the number of changed files for the open session.
 
+## Model per session
+
+The model chip in the header is a button: it opens a filterable picker (grouped by
+provider) and switches the session's model from that point on. The engine keeps
+one model per session, not per message, so that is the granularity it offers.
+`web/models.js`.
+
 ## Attachments
 
 User messages show their text and their files. Images render inline (up to 6 MB),
@@ -118,6 +125,7 @@ web/
   app.js       sessions, messages, permissions, sending, live updates
   settings.js  settings panel: models, voice, agents, providers, MCP, permissions, general
   changes.js   changes panel with file list and diff
+  models.js    model picker for the open session
   terminal.js  shell panel on the engine's PTY
   vendor/      xterm.js and the fit addon (vendored, no build step)
   voice-pass.mjs  the voice pass, shared by both servers

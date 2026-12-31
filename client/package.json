@@ -1,7 +1,7 @@
 {
   "name": "clawcode-client",
   "productName": "ClawCode",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "ClawCode Cowork als Desktop-Client",
   "license": "MIT",
   "main": "main.js",

@@ -2,6 +2,7 @@ import { markdown } from "./markdown.js";
 import { openSettings } from "./settings.js";
 import { openChanges, refreshCount } from "./changes.js";
 import { openTerminal } from "./terminal.js";
+import { openModelPicker } from "./models.js";
 
 const $ = (id) => document.getElementById(id);
 const api = (path, init) =>
@@ -344,6 +345,11 @@ $("attach-input").onchange = async (event) => {
   }
   event.target.value = "";
   renderAttachments();
+};
+
+$("chip-model").onclick = (event) => {
+  const session = state.sessions.find((s) => s.id === state.current) ?? null;
+  openModelPicker(session, event.currentTarget);
 };
 
 $("open-terminal").onclick = () => {
