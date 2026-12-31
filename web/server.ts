@@ -59,6 +59,7 @@ async function status() {
       bun: `Bun ${Bun.version}`,
     },
     upstream,
+    home: process.env.HOME ?? "",
     hasUpstreamAuth: Boolean(password),
   };
 }

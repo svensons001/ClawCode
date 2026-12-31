@@ -1,23 +1,24 @@
 // Model picker for the open session. The engine keeps one model per session, not
 // per message, so this switches the session's model from here on.
 
-import { $, esc } from "./ui.mjs";
+import { $, esc, fetchModels } from "./ui.mjs";
 
 const state = { models: null, open: false, session: null };
 
 const key = (m) => `${m.providerID}/${m.modelID}`;
 
-async function loadModels(directory) {
-  if (state.models) return state.models;
-  const query = directory ? `?directory=${encodeURIComponent(directory)}` : "";
-  try {
-    const res = await fetch(`/rpc/model${query}`);
-    if (!res.ok) return [];
-    state.models = (await res.json()).data ?? [];
-  } catch {
-    state.models = [];
-  }
-  return state.models;
+async function loadModels(directory, force = false) {
+  if (state.models && state.models.length && !force) return state.models;
+  const list = await fetchModels(directory);
+  // An empty answer means the engine is still building its catalog (a few
+  // seconds after start) or the provider has no key yet. Never cache that.
+  if (list.length) state.models = list;
+  return list;
+}
+
+/** A new key or a provider change invalidates the cached catalog. */
+export function invalidateModels() {
+  state.models = null;
 }
 
 function popover() {
@@ -64,7 +65,19 @@ export async function openModelPicker(session, anchor) {
   }
 
   $("model-pop-list").innerHTML = `<p class="setMuted" style="padding:10px 12px">Loading …</p>`;
-  const models = await loadModels(session.location?.directory);
+  let models = await loadModels(session.location?.directory);
+
+  // The catalog appears a moment after the engine starts; keep asking instead of
+  // showing an empty picker.
+  let attempt = 0;
+  while (!models.length && attempt < 6 && state.open) {
+    attempt++;
+    const foot = document.querySelector("#model-pop .modelPopFoot");
+    if (foot) foot.textContent = `waiting for the model catalog … (${attempt}/6)`;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    models = await loadModels(session.location?.directory, true);
+  }
+  if (state.session !== session) return;
   $("model-pop-filter").value = "";
   $("model-pop-filter").focus();
   $("model-pop-list").dataset.current = session.model ? key({ providerID: session.model.providerID, modelID: session.model.modelID ?? session.model.id }) : "";

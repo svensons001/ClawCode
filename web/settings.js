@@ -1,7 +1,7 @@
 // Settings panel: models, agents, providers and keys, MCP servers, general options.
 // Everything goes through the /rpc proxy, so the engine credentials stay server-side.
 
-import { $, api, esc } from "./ui.mjs";
+import { $, api, esc, fetchModels } from "./ui.mjs";
 
 const state = {
   open: false,
@@ -61,7 +61,7 @@ async function send(path, method, body) {
 /* ---------- loading ---------- */
 
 async function loadBasics() {
-  if (!state.models) state.models = (await get("/model" + q())).data ?? [];
+  if (!state.models) state.models = await fetchModels(state.directory);
   if (!state.modelDefault) {
     try {
       state.modelDefault = (await get("/model/default" + q())).data ?? null;
@@ -643,7 +643,10 @@ function renderProviders() {
     <h3>Add a key</h3>
     <div class="setGrid">
       <label class="setField"><span>Integration</span>
-        <input id="cred-integration" class="setInput" placeholder="ollama-cloud, openrouter, …" />
+        <input id="cred-integration" class="setInput" list="cred-integrations" placeholder="ollama-cloud, openrouter, …" />
+        <datalist id="cred-integrations">
+          ${providers.map((p) => `<option value="${esc(p.id)}"></option>`).join("")}
+        </datalist>
       </label>
       <label class="setField"><span>Label</span>
         <input id="cred-label" class="setInput" placeholder="optional" />
@@ -693,6 +696,12 @@ async function credentialAction(fn, okText) {
   try {
     await fn();
     note(okText, "ok");
+    state.models = null; // a new key can bring new models
+    // The engine only picks up a new key after reloading its location, otherwise
+    // the provider keeps its old (empty) model catalog.
+    try {
+      await send("/location/reload", "POST", {});
+    } catch {}
     await loadCredentials();
     renderProviders();
     document.dispatchEvent(new CustomEvent("clawcode:changed"));

@@ -3,7 +3,7 @@ import { openSettings } from "./settings.js";
 import { openChanges, refreshCount } from "./changes.js";
 import { $, api, esc as escape, fmtNum, timeAgo } from "./ui.mjs";
 import { openTerminal } from "./terminal.js";
-import { openModelPicker } from "./models.js";
+import { openModelPicker, invalidateModels } from "./models.js";
 
 
 const state = { sessions: [], current: null, messages: [], permissions: [], renderedCount: -1, stream: null };
@@ -17,6 +17,7 @@ async function loadStatus() {
     $("version").textContent = s.commit?.short
       ? `Version ${s.commit.short}`
       : `Client ${s.app ?? "?"}`;
+    if (s.home) globalThis.__clawcodeHome = s.home;
   } catch {}
 }
 
@@ -430,6 +431,7 @@ $("open-settings").onclick = () => {
 };
 
 document.addEventListener("clawcode:changed", () => {
+  invalidateModels();
   state.sessions = [];
   loadSessions();
   refreshMessages(true);

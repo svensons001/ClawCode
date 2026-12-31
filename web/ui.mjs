@@ -51,3 +51,26 @@ export function timeAgo(ms, now = Date.now()) {
 export function modelKey(model) {
   return `${model.providerID}/${model.modelID}`;
 }
+
+/**
+ * Model catalogs are per location: a session in /tmp knows no models, and a
+ * provider that just got a key is only visible after a reload. So this tries the
+ * session directory, then the default location, then the home directory.
+ */
+export async function fetchModels(directory) {
+  const tries = [];
+  if (directory) tries.push(`?directory=${encodeURIComponent(directory)}`);
+  tries.push("");
+  const home = globalThis.__clawcodeHome;
+  if (home && home !== directory) tries.push(`?directory=${encodeURIComponent(home)}`);
+
+  for (const query of tries) {
+    try {
+      const res = await api(`/model${query}`);
+      if (!res.ok) continue;
+      const list = (await res.json()).data ?? [];
+      if (list.length) return list;
+    } catch {}
+  }
+  return [];
+}

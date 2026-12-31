@@ -101,6 +101,7 @@ async function boot() {
     app: app.getVersion(),
     engine: { url: `http://127.0.0.1:${ENGINE_PORT}`, spawned: status.spawned },
     platform: { os: `${os.type()} ${os.release()}`, host: os.hostname() },
+    home: os.homedir(),
   });
 
   const started = await startServer({
