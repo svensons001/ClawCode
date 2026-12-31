@@ -99,7 +99,8 @@ survive a rewrite or the original wins. Every failure fails open and pauses the
 pass for 60 s. Rewrites are cached (`~/.cache/clawcode/voice-cache.json`), and a
 rewritten reply carries a small "voice" tag that shows the original on click.
 `GET /api/voice/state` reports pause, cache size and the last reason.
-Tests: `node --test web/voice-pass.test.mjs`.
+Tests: `node --test web/voice-pass.test.mjs web/markdown.test.mjs` (17 tests, no
+network and no DOM).
 
 **Keys stay in the server process.** `GET /api/credential` would return the stored
 provider keys in full, so the proxy replaces every value with
@@ -126,6 +127,7 @@ web/
   settings.js  settings panel: models, voice, agents, providers, MCP, permissions, general
   changes.js   changes panel with file list and diff
   models.js    model picker for the open session
+  ui.mjs       shared helpers: $, api, esc, fmtNum, timeAgo
   terminal.js  shell panel on the engine's PTY
   vendor/      xterm.js and the fit addon (vendored, no build step)
   voice-pass.mjs  the voice pass, shared by both servers

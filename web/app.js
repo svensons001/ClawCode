@@ -1,31 +1,13 @@
 import { markdown } from "./markdown.js";
 import { openSettings } from "./settings.js";
 import { openChanges, refreshCount } from "./changes.js";
+import { $, api, esc as escape, fmtNum, timeAgo } from "./ui.mjs";
 import { openTerminal } from "./terminal.js";
 import { openModelPicker } from "./models.js";
 
-const $ = (id) => document.getElementById(id);
-const api = (path, init) =>
-  fetch(`/rpc${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...(init?.headers || {}) },
-  });
 
 const state = { sessions: [], current: null, messages: [], permissions: [], renderedCount: -1, stream: null };
 
-const fmtNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n ?? 0));
-const escape = (s) =>
-  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-function timeAgo(ms) {
-  if (!ms) return "";
-  const mins = Math.round((Date.now() - ms) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const h = Math.round(mins / 60);
-  if (h < 36) return `${h} h ago`;
-  return `${Math.round(h / 24)} days ago`;
-}
 
 /* ---------- Header and sidebar ---------- */
 

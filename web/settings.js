@@ -1,16 +1,7 @@
 // Settings panel: models, agents, providers and keys, MCP servers, general options.
 // Everything goes through the /rpc proxy, so the engine credentials stay server-side.
 
-const $ = (id) => document.getElementById(id);
-
-const api = (path, init) =>
-  fetch(`/rpc${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...(init?.headers || {}) },
-  });
-
-const esc = (s) =>
-  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+import { $, api, esc } from "./ui.mjs";
 
 const state = {
   open: false,

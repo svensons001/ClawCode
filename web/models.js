@@ -1,12 +1,9 @@
 // Model picker for the open session. The engine keeps one model per session, not
 // per message, so this switches the session's model from here on.
 
-const $ = (id) => document.getElementById(id);
+import { $, esc } from "./ui.mjs";
 
 const state = { models: null, open: false, session: null };
-
-const esc = (s) =>
-  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const key = (m) => `${m.providerID}/${m.modelID}`;
 

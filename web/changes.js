@@ -1,7 +1,7 @@
 // Changes panel: what the agent changed in the session's working directory.
 // Uses the engine's own vcs endpoints, so it shows exactly what it shows.
 
-const $ = (id) => document.getElementById(id);
+import { $, esc } from "./ui.mjs";
 
 const state = {
   open: false,
@@ -11,9 +11,6 @@ const state = {
   patches: new Map(),
   active: null,
 };
-
-const esc = (s) =>
-  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 async function get(path) {
   const res = await fetch(`/rpc${path}`, { headers: { "content-type": "application/json" } });
