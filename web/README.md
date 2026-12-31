@@ -1,38 +1,55 @@
-# ClawCode Webfrontend
+# ClawCode Cowork – Webfrontend
 
-Ein leichtes Webfrontend für den Cowork: Arbeitsstand, Arbeitsvereinbarung und
-Repositories auf einer Seite, im Clowy-Stil (dunkles Navy, Silber, abgerundete
-Karten). Kein Framework, keine Build-Kette – nur Bun, eine HTML-Datei, CSS und
-etwas JavaScript.
+Ein Cowork im Browser: dieselbe Engine wie die CLI, im Clowy-Stil (dunkles Navy,
+Silber, abgerundete Karten). Kein Framework, kein Build – Bun, HTML, CSS, etwas
+JavaScript.
 
 ## Starten
 
 ```sh
-bun run web/server.ts            # http://127.0.0.1:4321
-bun run web/server.ts --port 8080
+./web/start.sh            # http://127.0.0.1:4321
+./web/start.sh 8080       # anderer Port
 ```
 
-Der Server bindet nur an `127.0.0.1`. Er liefert die Dateien aus `web/` und den
-Endpunkt `/api/status`.
+`start.sh` erzeugt beim ersten Mal ein Serverpasswort unter
+`~/.config/clawcode/server-password` (Rechte 600), startet das Backend
+(`clawcode serve`, Port 4399) falls es noch nicht läuft, und danach das
+Frontend. Das Passwort wird nie an den Browser gegeben.
 
-## Was angezeigt wird
+## Was die Oberfläche kann
 
-| Bereich | Quelle |
-| --- | --- |
-| Letzter Commit (SHA, Betreff, Autor, Datum) | `git log -1` im Repo |
-| Letzter Sync aus opencode | letzter Commit mit „svensons001/opencode" im Betreff |
-| Arbeitsvereinbarung | Links auf `AGENTS.md`, `SOUL.md`, `USER.md` |
-| Repositories | ClawCode, Fork, Upstream |
-| System | Host, Distribution, Kernel, Bun-Version, Plattenplatz, Laufzeit |
+| Bereich | Funktion | Endpunkt |
+| --- | --- | --- |
+| Seitenleiste | alle Sitzungen, sortiert nach letzter Aktivität | `GET /rpc/session` |
+| Neu | Sitzung anlegen und direkt öffnen | `POST /rpc/session` |
+| Verlauf | Nachrichten mit Text, Denkschritten (einklappbar) und Tool-Aufrufen inkl. Ein-/Ausgabe | `GET /rpc/session/{id}/message` |
+| Eingabe | Nachricht senden, Enter sendet, Shift+Enter neue Zeile | `POST /rpc/session/{id}/prompt` |
+| Kopfzeile | Modell und Kontextverbrauch (rein/raus) der gewählten Sitzung | aus der Sitzungsliste |
+| Nachladen | alle 2,5 s der offene Verlauf, alle 15 s die Sitzungsliste | – |
 
-`/api/status` gibt dasselbe als JSON zurück, damit andere Werkzeuge (zum Beispiel
-Clowy über ihre Tools) die Werte ohne HTML-Parsing lesen können.
+## Aufbau
+
+```
+web/
+  start.sh     Backend + Frontend starten
+  server.ts    Bun-Server: liefert die Dateien und proxyt /rpc/* auf /api/*
+  index.html   Seitenleiste, Kopfzeile, Verlauf, Eingabe
+  styles.css   Clowy-Stil
+  app.js       Sitzungen, Nachrichten, Senden, Nachladen
+```
+
+Der Browser spricht **nur** mit diesem Server (gleiche Herkunft, kein CORS).
+Der Proxy hängt die Basic-Auth für das Backend an – Passwort bleibt im
+Serverprozess.
 
 ## Grenzen
 
-- **Kein Token, kein Schreibzugriff.** Das Frontend ist read-only und spricht nur
-  mit dem lokalen Dateisystem und git.
-- **Kein Live-Chat.** Die Chat-Ansicht von OpenWork braucht die Gateway-Session;
-  hier wird nur auf die Control UI (`127.0.0.1:18799`) verlinkt.
-- **Historie:** Der Klon muss mindestens bis zum letzten Merge-Commit
-  zurückreichen, sonst bleibt der Sync-Block leer (`git fetch --depth=50` reicht).
+- **Read-only-Statusblock:** `/api/status` liefert weiterhin Repo-Stand, letzten
+  opencode-Sync und Laufzeit (siehe `server.ts`), wird in der Oberfläche aber nur
+  als Versionschip genutzt.
+- **Kein Markdown-Rendering:** Antworten erscheinen als reiner Text (Zeilenumbrüche
+  bleiben). Tabellen und Hervorhebungen werden nicht gesetzt.
+- **Kein Live-Event-Stream:** Es wird gepollt, nicht über `/api/event` gestreamt.
+- **Kein Tool-Freigabedialog:** Berechtigungsanfragen (`/api/session/{id}/permission`)
+  werden nicht angezeigt; im Zweifel die CLI nehmen.
+- **Lokal only:** bindet an `127.0.0.1`, nicht ins Netz.
