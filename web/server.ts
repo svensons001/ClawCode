@@ -17,6 +17,7 @@
 import { $ } from "bun";
 import { existsSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
+import { enabled, loadSettings, rewriteMessages, saveSettings, state as voiceState } from "./voice-pass.mjs";
 
 const root = join(import.meta.dir, "..");
 const web = import.meta.dir;
@@ -90,6 +91,18 @@ async function proxy(req: Request, path: string) {
   try {
     const res = await fetch(target, init);
 
+    if (req.method === "GET" && /^\/session\/[^/]+\/message$/.test(path)) {
+      const directory = url.searchParams.get("directory");
+      const sessionID = path.split("/")[2];
+      const text = await res.text();
+      try {
+        const json = JSON.parse(text);
+        return Response.json(await applyVoice(json, directory, sessionID), { status: res.status });
+      } catch {
+        return new Response(text, { status: res.status, headers: { "content-type": "application/json" } });
+      }
+    }
+
     if (req.method === "GET" && path.startsWith("/credential")) {
       const text = await res.text();
       try {
@@ -148,6 +161,55 @@ async function writeConfigFile(req: Request) {
   return Response.json({ ok: true, path, backup });
 }
 
+// Voice pass: one model call through the engine, which owns all credentials.
+async function generateText(prompt: string, model: string, directory?: string | null) {
+  const [providerID, ...rest] = model.split("/");
+  const id = rest.join("/");
+  // Model catalogs are per location. A session in /tmp knows no models, so a
+  // ModelNotFound answer is retried once with the home directory.
+  for (const dir of [directory, null, `${process.env.HOME ?? "/home"}`]) {
+    const query = dir ? `?directory=${encodeURIComponent(dir)}` : "";
+    const res = await fetch(upstream + "/api/experimental/generate/text" + query, {
+      method: "POST",
+      headers: { authorization: authHeader, "content-type": "application/json" },
+      body: JSON.stringify({ prompt, model: { providerID, id } }),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: { text?: string } };
+      return json?.data?.text ?? "";
+    }
+    if (res.status !== 404) throw new Error(`generate ${res.status}`);
+  }
+  throw new Error("generate 404");
+}
+
+async function sessionDirectory(sessionID: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${upstream}/api/session/${sessionID}`, { headers: { authorization: authHeader } });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { data?: { location?: { directory?: string } } };
+    return json?.data?.location?.directory ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function applyVoice(json: any, directory?: string | null, sessionID?: string) {
+  const settings = loadSettings();
+  if (!enabled(settings)) return json;
+  const dir = directory ?? (sessionID ? await sessionDirectory(sessionID) : null);
+  directory = dir;
+  const messages = json?.data;
+  if (!Array.isArray(messages)) return json;
+  try {
+    await rewriteMessages(messages, {
+      settings,
+      generate: (prompt: string) => generateText(prompt, settings.model, directory),
+    });
+  } catch {}
+  return json;
+}
+
 const server = Bun.serve({
   port,
   hostname: "127.0.0.1",
@@ -157,6 +219,18 @@ const server = Bun.serve({
 
     if (url.pathname === "/api/status") {
       return Response.json(await status(), { headers: { "cache-control": "no-store" } });
+    }
+
+    if (url.pathname === "/api/voice/state") {
+      return Response.json(voiceState(), { headers: { "cache-control": "no-store" } });
+    }
+
+    if (url.pathname === "/api/voice") {
+      if (req.method === "POST") {
+        const patch = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+        return Response.json(saveSettings(patch), { headers: { "cache-control": "no-store" } });
+      }
+      return Response.json(loadSettings(), { headers: { "cache-control": "no-store" } });
     }
 
     if (url.pathname === "/api/config-file") {

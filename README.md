@@ -19,11 +19,11 @@ Elsewhere:
 
 Ready to run, no installation:
 
-**[ClawCode 0.1.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.1.0/ClawCode-0.1.0-x86_64.AppImage)**
+**[ClawCode 0.2.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.2.0/ClawCode-0.2.0-x86_64.AppImage)**
 
 ```sh
-chmod +x ClawCode-0.1.0-x86_64.AppImage
-./ClawCode-0.1.0-x86_64.AppImage
+chmod +x ClawCode-0.2.0-x86_64.AppImage
+./ClawCode-0.2.0-x86_64.AppImage
 ```
 
 The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`
@@ -57,8 +57,9 @@ Anything that touches the agent itself goes through a branch off `dev` and a pul
 ## Web cowork
 
 `web/` is a working cowork in the browser: session list, transcript with
-reasoning and tool cards, markdown answers, permission prompts and live updates
-through the engine event stream. Start with `./web/start.sh`
+reasoning and tool cards, markdown answers, permission prompts, live updates
+through the engine event stream, a settings panel, and a voice pass that rewrites
+finished replies into the agent's own wording (see `web/voice-pass.mjs`). Start with `./web/start.sh`
 (http://127.0.0.1:4321). Details in [`web/README.md`](web/README.md).
 
 ## Desktop client

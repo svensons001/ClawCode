@@ -4,6 +4,8 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const os = require("node:os");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -30,6 +32,59 @@ function redactCredentials(json) {
 
 function startServer({ webDir, upstream, password, meta }) {
   const auth = "Basic " + Buffer.from(`opencode:${password}`).toString("base64");
+  const voiceModulePath = path.join(webDir, "voice-pass.mjs");
+  let voicePromise = null;
+  const voice = () => {
+    if (!voicePromise) voicePromise = import(pathToFileURL(voiceModulePath).href);
+    return voicePromise;
+  };
+
+  async function generateText(prompt, model, directory) {
+    const [providerID, ...rest] = String(model).split("/");
+    // Model catalogs are per location; a session in /tmp knows no models, so a
+    // ModelNotFound answer is retried once with the home directory.
+    for (const dir of [directory, null, os.homedir()]) {
+      const query = dir ? `?directory=${encodeURIComponent(dir)}` : "";
+      const res = await fetch(`${upstream}/api/experimental/generate/text${query}`, {
+        method: "POST",
+        headers: { authorization: auth, "content-type": "application/json" },
+        body: JSON.stringify({ prompt, model: { providerID, id: rest.join("/") } }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        return (json && json.data && json.data.text) || "";
+      }
+      if (res.status !== 404) throw new Error(`generate ${res.status}`);
+    }
+    throw new Error("generate 404");
+  }
+
+  async function sessionDirectory(sessionID) {
+    try {
+      const res = await fetch(`${upstream}/api/session/${sessionID}`, { headers: { authorization: auth } });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return (json && json.data && json.data.location && json.data.location.directory) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function applyVoice(json, directory, sessionID) {
+    const mod = await voice();
+    const settings = mod.loadSettings();
+    if (!mod.enabled(settings)) return json;
+    const messages = json && json.data;
+    if (!Array.isArray(messages)) return json;
+    const dir = directory || (sessionID ? await sessionDirectory(sessionID) : null);
+    try {
+      await mod.rewriteMessages(messages, {
+        settings,
+        generate: (prompt) => generateText(prompt, settings.model, dir),
+      });
+    } catch {}
+    return json;
+  }
 
   return new Promise((resolve, reject) => {
     const server = http.createServer(async (req, res) => {
@@ -38,6 +93,31 @@ function startServer({ webDir, upstream, password, meta }) {
       if (url.pathname === "/api/status") {
         res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify(meta()));
+        return;
+      }
+
+      if (url.pathname === "/api/voice/state") {
+        const mod = await voice();
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(mod.state()));
+        return;
+      }
+
+      if (url.pathname === "/api/voice") {
+        const mod = await voice();
+        if (req.method === "POST") {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          let patch = {};
+          try {
+            patch = JSON.parse(Buffer.concat(chunks).toString("utf8")) || {};
+          } catch {}
+          res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+          res.end(JSON.stringify(mod.saveSettings(patch)));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(mod.loadSettings()));
         return;
       }
 
@@ -115,7 +195,21 @@ function startServer({ webDir, upstream, password, meta }) {
             headers,
             body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks),
           });
-          if (req.method === "GET" && url.pathname.slice(4).startsWith("/credential")) {
+          const rpcPath = url.pathname.slice(4);
+          if (req.method === "GET" && /^\/session\/[^/]+\/message$/.test(rpcPath)) {
+            const text = await upstreamRes.text();
+            try {
+              const json = await applyVoice(JSON.parse(text), url.searchParams.get("directory"), rpcPath.split("/")[2]);
+              res.writeHead(upstreamRes.status, { "content-type": "application/json", "cache-control": "no-store" });
+              res.end(JSON.stringify(json));
+            } catch {
+              res.writeHead(upstreamRes.status, { "content-type": "application/json" });
+              res.end(text);
+            }
+            return;
+          }
+
+          if (req.method === "GET" && rpcPath.startsWith("/credential")) {
             const text = await upstreamRes.text();
             try {
               res.writeHead(upstreamRes.status, { "content-type": "application/json", "cache-control": "no-store" });

@@ -62,7 +62,14 @@ async function loadSessions() {
 /* ---------- Messages ---------- */
 
 function partHtml(p) {
-  if (p.type === "text") return `<div class="bubble md">${markdown(p.text)}</div>`;
+  if (p.type === "text") {
+    if (p.voice && p.original) {
+      return `<div class="bubble md"><button class="voiceTag" data-voice-toggle title="Show the reply the model wrote">voice</button>${markdown(
+        p.text,
+      )}<div class="voiceOriginal" hidden>${markdown(p.original)}</div></div>`;
+    }
+    return `<div class="bubble md">${markdown(p.text)}</div>`;
+  }
   if (p.type === "reasoning")
     return `<details class="reasoning"><summary>Reasoning</summary><div class="md small">${markdown(p.text)}</div></details>`;
   if (p.type === "tool") {
@@ -100,6 +107,14 @@ function render() {
         ${body}</div>`;
     })
     .join("");
+  box.querySelectorAll("button[data-voice-toggle]").forEach((btn) => {
+    btn.onclick = () => {
+      const original = btn.parentElement?.querySelector(".voiceOriginal");
+      if (!original) return;
+      original.hidden = !original.hidden;
+      btn.classList.toggle("active", !original.hidden);
+    };
+  });
   if (stick) box.scrollTop = box.scrollHeight;
 }
 

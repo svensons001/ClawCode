@@ -38,12 +38,26 @@ The gear in the sidebar opens a settings panel with its own sections:
 
 | Section | What it does | How |
 | --- | --- | --- |
+| Voice | second model rewrites finished replies into the agent's voice | own module, see below |
 | Models | 64 models grouped by provider, filter box; apply to the open session or set the default for an agent | `POST /rpc/session/{id}/model`, `PATCH /rpc/experimental/config` |
 | Agents | every agent with its default model | `PATCH /rpc/experimental/config` |
 | Providers & keys | providers, stored keys (label and integration only), add / activate / delete | `GET /rpc/provider`, `/rpc/credential` |
 | MCP servers | status, enable/disable, connect/disconnect, add, remove | see below |
 | Permissions | saved "always" rules, revoke | `GET/DELETE /rpc/permission/saved` |
 | General | shell, experimental switches, engine facts | `PATCH /rpc/experimental/config` |
+
+**Voice pass.** `voice-pass.mjs` rewrites a finished assistant reply with a
+second model, so the working model can stay on facts. The module is used by both
+servers; settings live in `~/.config/clawcode/voice.json` (`mode`, `model`,
+`budgetMs`, `maxRewriteChars`, `maxPerRequest`). The model call goes through the
+engine's own `generate` endpoint, so no provider key is involved. Code blocks,
+tables, replies with three or more links and anything longer than
+`maxRewriteChars` stay verbatim; numbers, links, inline code and paths must
+survive a rewrite or the original wins. Every failure fails open and pauses the
+pass for 60 s. Rewrites are cached (`~/.cache/clawcode/voice-cache.json`), and a
+rewritten reply carries a small "voice" tag that shows the original on click.
+`GET /api/voice/state` reports pause, cache size and the last reason.
+Tests: `node --test web/voice-pass.test.mjs`.
 
 **Keys stay in the server process.** `GET /api/credential` would return the stored
 provider keys in full, so the proxy replaces every value with

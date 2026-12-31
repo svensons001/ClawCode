@@ -62,6 +62,9 @@ async function ensureEngine(pw) {
 
   engine = spawn(ENGINE_BIN, ["serve", "--hostname", "127.0.0.1", "--port", String(ENGINE_PORT)], {
     env,
+    // The engine resolves models per location; its working directory becomes the
+    // default location. Home has the provider catalog, / or /tmp does not.
+    cwd: os.homedir(),
     stdio: "ignore",
     detached: false,
   });

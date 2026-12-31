@@ -26,12 +26,14 @@ const state = {
   configPath: null,
   shells: null,
   modelDefault: null,
+  voice: null,
   selectedModel: null,
   status: "",
 };
 
 const TABS = [
   { id: "models", label: "Models" },
+  { id: "voice", label: "Voice" },
   { id: "agents", label: "Agents" },
   { id: "providers", label: "Providers & keys" },
   { id: "mcp", label: "MCP servers" },
@@ -200,6 +202,7 @@ async function showTab(tab) {
     if (tab === "permissions") await renderPermissions();
     if (tab === "general") renderGeneral();
     if (tab === "models") renderModels();
+    if (tab === "voice") await renderVoice();
     if (tab === "agents") renderAgents();
     if (tab === "providers") renderProviders();
     if (tab === "mcp") renderMcp();
@@ -440,6 +443,96 @@ function renderModels() {
       note("Failed: " + err.message, "err");
     }
   };
+}
+
+/* ---------- voice ---------- */
+
+async function renderVoice() {
+  if (!state.voice) {
+    try {
+      state.voice = await (await fetch("/api/voice", { cache: "no-store" })).json();
+    } catch {
+      state.voice = { mode: "off", model: "", budgetMs: 12000, maxRewriteChars: 1500, maxPerRequest: 3 };
+    }
+  }
+  const v = state.voice;
+  $("settings-content").innerHTML = `
+    <h3>Voice</h3>
+    <p class="setMuted">A second model rewrites a finished reply so it reads like the agent, while the
+      working model keeps doing the work. Facts, numbers, paths, code, tables and links stay untouched;
+      if a rewrite fails, the original reply is shown.</p>
+
+    <label class="setField">
+      <span>Mode</span>
+      <select id="voice-mode">
+        <option value="off" ${v.mode !== "voice" ? "selected" : ""}>off – original replies</option>
+        <option value="voice" ${v.mode === "voice" ? "selected" : ""}>voice – rewrite finished replies</option>
+      </select>
+    </label>
+
+    <label class="setField">
+      <span>Voice model</span>
+      <select id="voice-model">
+        <option value="">— pick a model —</option>
+        ${modelGroups()
+          .map(
+            ([provider, models]) =>
+              `<optgroup label="${esc(provider)}">${models
+                .map(
+                  (m) =>
+                    `<option value="${esc(modelKey(m))}" ${modelKey(m) === v.model ? "selected" : ""}>${esc(
+                      m.name ?? m.modelID,
+                    )}</option>`,
+                )
+                .join("")}</optgroup>`,
+          )
+          .join("")}
+      </select>
+    </label>
+
+    <div class="setGrid">
+      <label class="setField"><span>Budget per rewrite (ms)</span>
+        <input id="voice-budget" class="setInput" type="number" min="1000" step="500" value="${Number(v.budgetMs) || 12000}" />
+      </label>
+      <label class="setField"><span>Longest reply to rewrite (characters)</span>
+        <input id="voice-chars" class="setInput" type="number" min="200" step="100" value="${Number(v.maxRewriteChars) || 1500}" />
+      </label>
+      <label class="setField"><span>Rewrites per page load</span>
+        <input id="voice-perreq" class="setInput" type="number" min="1" max="10" value="${Number(v.maxPerRequest) || 3}" />
+      </label>
+    </div>
+
+    <div class="setActions">
+      <button id="voice-save" class="primary">Save</button>
+      <button id="voice-off">Turn off</button>
+    </div>
+    <p class="setMuted">A rewritten reply carries a small “voice” tag; click it to read what the model wrote.</p>`;
+
+  const save = async (patch) => {
+    try {
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      state.voice = await res.json();
+      note("Saved.", "ok");
+      document.dispatchEvent(new CustomEvent("clawcode:changed"));
+      await renderVoice();
+    } catch (err) {
+      note("Failed: " + err.message, "err");
+    }
+  };
+
+  $("voice-save").onclick = () =>
+    save({
+      mode: $("voice-mode").value,
+      model: $("voice-model").value,
+      budgetMs: Number($("voice-budget").value) || 12000,
+      maxRewriteChars: Number($("voice-chars").value) || 1500,
+      maxPerRequest: Number($("voice-perreq").value) || 3,
+    });
+  $("voice-off").onclick = () => save({ mode: "off" });
 }
 
 /* ---------- agents ---------- */
