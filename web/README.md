@@ -42,6 +42,19 @@ Der Browser spricht **nur** mit diesem Server (gleiche Herkunft, kein CORS).
 Der Proxy hängt die Basic-Auth für das Backend an – Passwort bleibt im
 Serverprozess.
 
+## Stand der Angleichung an OpenWork
+
+| OpenWork | hier |
+| --- | --- |
+| Sitzungsliste, Chat, Composer | vorhanden |
+| Markdown in Antworten (Tabellen, Listen, Code) | vorhanden (`web/markdown.js`, eigener Mini-Renderer) |
+| Tool-Karten mit Ein-/Ausgabe, Denkschritte | vorhanden, einklappbar |
+| Freigabedialog für Berechtigungen | vorhanden (Erlauben / Immer / Ablehnen) |
+| Live-Aktualisierung | Event-Stream `/api/event` per SSE, zusätzlich Polling als Rückfall |
+| Dateien/Artefakte, Diff-Ansicht | **fehlt** |
+| Modellwahl, Einstellungen | **fehlt** (Modell wird nur angezeigt) |
+| Terminal/Pty, Bilder-Rendering | **fehlt** |
+
 ## Grenzen
 
 - **Read-only-Statusblock:** `/api/status` liefert weiterhin Repo-Stand, letzten

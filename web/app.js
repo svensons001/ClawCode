@@ -1,10 +1,17 @@
-const $ = (id) => document.getElementById(id);
-const api = (path, init) => fetch(`/rpc${path}`, { ...init, headers: { "content-type": "application/json", ...(init?.headers || {}) } });
+import { markdown } from "./markdown.js";
 
-const state = { sessions: [], current: null, messages: [], timer: null };
+const $ = (id) => document.getElementById(id);
+const api = (path, init) =>
+  fetch(`/rpc${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers || {}) },
+  });
+
+const state = { sessions: [], current: null, messages: [], permissions: [], renderedCount: -1, stream: null };
 
 const fmtNum = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n ?? 0));
-const escape = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const escape = (s) =>
+  String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function timeAgo(ms) {
   if (!ms) return "";
@@ -16,6 +23,8 @@ function timeAgo(ms) {
   return `vor ${Math.round(h / 24)} Tagen`;
 }
 
+/* ---------- Kopf und Seitenleiste ---------- */
+
 async function loadStatus() {
   try {
     const s = await (await fetch("/api/status")).json();
@@ -26,8 +35,7 @@ async function loadStatus() {
 async function loadSessions() {
   let data = [];
   try {
-    const res = await api("/session");
-    data = (await res.json()).data ?? [];
+    data = (await (await api("/session")).json()).data ?? [];
   } catch {}
 
   state.sessions = data.sort((a, b) => (b.time?.updated ?? 0) - (a.time?.updated ?? 0));
@@ -38,10 +46,9 @@ async function loadSessions() {
   for (const s of state.sessions) {
     const li = document.createElement("li");
     li.className = "session" + (state.current === s.id ? " active" : "");
-    const title = s.title || s.location?.directory || s.id;
-    li.innerHTML = `
-      <span class="sTitle">${escape(title.split("/").pop())}</span>
-      <span class="sMeta">${escape(s.model?.id ?? "")} · ${timeAgo(s.time?.updated)}</span>`;
+    const title = (s.title || s.location?.directory || s.id).split("/").pop();
+    li.innerHTML = `<span class="sTitle">${escape(title)}</span>
+      <span class="sMeta">${escape(s.model?.modelID ?? s.model?.id ?? "")} · ${timeAgo(s.time?.updated)}</span>`;
     li.onclick = () => openSession(s.id);
     list.appendChild(li);
   }
@@ -49,33 +56,25 @@ async function loadSessions() {
   if (!state.current && state.sessions.length) openSession(state.sessions[0].id);
 }
 
-async function openSession(id) {
-  state.current = id;
-  document.querySelectorAll(".session").forEach((el, i) => {
-    el.classList.toggle("active", state.sessions[i]?.id === id);
-  });
-  $("input").disabled = false;
-  $("send").disabled = false;
-  await refreshMessages(true);
-  startPolling();
-}
+/* ---------- Nachrichten ---------- */
 
 function partHtml(p) {
-  if (p.type === "text") return `<div class="bubble">${escape(p.text)}</div>`;
+  if (p.type === "text") return `<div class="bubble md">${markdown(p.text)}</div>`;
   if (p.type === "reasoning")
-    return `<details class="reasoning"><summary>Denkschritt</summary><pre>${escape(p.text)}</pre></details>`;
+    return `<details class="reasoning"><summary>Denkschritt</summary><div class="md small">${markdown(p.text)}</div></details>`;
   if (p.type === "tool") {
     const st = p.state ?? {};
     const status = st.status ?? "?";
-    const input = st.input ? JSON.stringify(st.input) : "";
-    const output = st.output ? (typeof st.output === "string" ? st.output : JSON.stringify(st.output)) : "";
-    return `<details class="tool ${escape(status)}">
+    const input = st.input ? JSON.stringify(st.input, null, 1) : "";
+    const output = st.output ? (typeof st.output === "string" ? st.output : JSON.stringify(st.output, null, 1)) : "";
+    return `<details class="tool ${escape(status)}"${status === "running" ? " open" : ""}>
       <summary><span class="toolName">${escape(p.name)}</span><span class="toolState">${escape(status)}</span></summary>
-      ${input ? `<pre class="toolIn">${escape(input.slice(0, 1200))}</pre>` : ""}
-      ${output ? `<pre class="toolOut">${escape(output.slice(0, 2000))}</pre>` : ""}
+      ${input ? `<pre class="toolIn">${escape(input.slice(0, 1500))}</pre>` : ""}
+      ${output ? `<pre class="toolOut">${escape(output.slice(0, 3000))}</pre>` : ""}
     </details>`;
   }
-  if (p.type === "file" || p.type === "image") return `<div class="fileNote">📎 ${escape(p.name ?? p.path ?? p.type)}</div>`;
+  if (p.type === "file" || p.type === "image")
+    return `<div class="fileNote">📎 ${escape(p.name ?? p.path ?? p.type)}</div>`;
   return "";
 }
 
@@ -85,6 +84,7 @@ function render() {
     box.innerHTML = `<div class="empty"><p><strong>Neue Sitzung.</strong></p><p class="muted">Schreib unten die erste Nachricht.</p></div>`;
     return;
   }
+  const stick = box.scrollTop + box.clientHeight > box.scrollHeight - 120;
   box.innerHTML = state.messages
     .map((m) => {
       const role = m.type === "user" ? "user" : "assistant";
@@ -97,40 +97,119 @@ function render() {
         ${body}</div>`;
     })
     .join("");
-  box.scrollTop = box.scrollHeight;
+  if (stick) box.scrollTop = box.scrollHeight;
 }
 
-async function refreshMessages(reset) {
+async function refreshMessages(force) {
   if (!state.current) return;
   try {
-    const res = await api(`/session/${state.current}/message`);
-    const data = (await res.json()).data ?? [];
-    const changed = data.length !== state.messages.length;
+    const data = (await (await api(`/session/${state.current}/message`)).json()).data ?? [];
+    const changed = data.length !== state.messages.length || JSON.stringify(data.at(-1)) !== JSON.stringify(state.messages.at(-1));
     state.messages = data;
-    if (changed || reset) render();
+    if (changed || force) render();
 
     const session = state.sessions.find((s) => s.id === state.current);
     if (session) {
-      $("chip-model").textContent = `Modell ${session.model?.id ?? "–"}`;
+      $("chip-model").textContent = `Modell ${session.model?.modelID ?? session.model?.id ?? "–"}`;
       const t = session.tokens ?? {};
       $("chip-tokens").textContent = `Kontext ${fmtNum(t.input)} rein / ${fmtNum(t.output)} raus`;
       $("session-title").textContent = session.title || session.location?.directory || session.id;
       $("session-meta").textContent = `${session.location?.directory ?? ""} · ${timeAgo(session.time?.updated)}`;
     }
+  } catch {}
+}
+
+/* ---------- Freigaben ---------- */
+
+async function loadPermissions() {
+  if (!state.current) return;
+  let list = [];
+  try {
+    list = (await (await api(`/session/${state.current}/permission`)).json()).data ?? [];
+  } catch {}
+  state.permissions = list;
+  renderPermissions();
+}
+
+function renderPermissions() {
+  const box = $("permissions");
+  if (!state.permissions.length) {
+    box.innerHTML = "";
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = state.permissions
+    .map(
+      (p) => `<div class="perm">
+        <div class="permHead"><strong>${escape(p.action)}</strong>
+        <span class="muted">${escape((p.resources || []).join(", ").slice(0, 160))}</span></div>
+        ${p.message ? `<p class="muted">${escape(p.message)}</p>` : ""}
+        <div class="permBtns">
+          <button data-req="${escape(p.id)}" data-dec="once">Erlauben</button>
+          <button data-req="${escape(p.id)}" data-dec="always" class="ghost">Immer</button>
+          <button data-req="${escape(p.id)}" data-dec="reject" class="danger">Ablehnen</button>
+        </div>
+      </div>`,
+    )
+    .join("");
+  box.querySelectorAll("button[data-req]").forEach((btn) => {
+    btn.onclick = () => replyPermission(btn.dataset.req, btn.dataset.dec);
+  });
+}
+
+async function replyPermission(id, decision) {
+  try {
+    await api(`/session/${state.current}/permission/${id}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ decision }),
+    });
   } catch (err) {
     console.warn(err);
   }
+  await loadPermissions();
 }
 
-function startPolling() {
-  clearInterval(state.timer);
-  state.timer = setInterval(() => refreshMessages(false), 2500);
+/* ---------- Sitzung öffnen, Live-Stream ---------- */
+
+async function openSession(id) {
+  state.current = id;
+  document.querySelectorAll(".session").forEach((el, i) => {
+    el.classList.toggle("active", state.sessions[i]?.id === id);
+  });
+  $("input").disabled = false;
+  $("send").disabled = false;
+  state.messages = [];
+  await refreshMessages(true);
+  await loadPermissions();
+  connectStream();
 }
+
+function connectStream() {
+  if (state.stream) state.stream.close();
+  try {
+    const es = new EventSource("/rpc/event");
+    let timer = null;
+    es.onmessage = (ev) => {
+      if (!state.current) return;
+      if (!ev.data.includes(state.current)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        refreshMessages(false);
+        loadPermissions();
+        loadSessions();
+      }, 400);
+    };
+    es.onerror = () => {};
+    state.stream = es;
+  } catch {}
+}
+
+/* ---------- Senden ---------- */
 
 async function newSession() {
   try {
-    const res = await api("/session", { method: "POST", body: JSON.stringify({}) });
-    const created = (await res.json()).data;
+    const created = (await (await api("/session", { method: "POST", body: JSON.stringify({}) })).json()).data;
     await loadSessions();
     if (created?.id) openSession(created.id);
     $("input").focus();
@@ -167,5 +246,6 @@ $("input").addEventListener("keydown", (e) => {
 
 loadStatus();
 loadSessions();
-setInterval(loadSessions, 15000);
-setInterval(refreshMessages.bind(null, false), 2500);
+setInterval(loadSessions, 20000);
+setInterval(() => refreshMessages(false), 8000);
+setInterval(loadPermissions, 6000);
