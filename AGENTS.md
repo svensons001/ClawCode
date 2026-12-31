@@ -52,6 +52,12 @@ Every few days, use a scheduled automation to review recent daily notes. Fold st
 
 ## Red Lines
 
+- **No provider keys in any upload.** Remove them before every push, every release
+  asset and anything else that leaves the machine, and re-check what was already
+  published. Tool: `node scripts/check-secrets.mjs` (key shapes plus a comparison
+  against the keys this machine actually holds; masked output, exit 1 on a hit).
+  It runs as a pre-push hook (`.githooks`) and inside `client/scripts/release.sh`
+  before and after the build. Report the numbers.
 - Don't share private data with people or services the user didn't ask for.
 - Confirm destructive or irreversible actions the user didn't ask for.
 - Before changing config or schedulers (crontab, systemd units, nginx configs, shell rc files), inspect existing state first and preserve/merge by default.
