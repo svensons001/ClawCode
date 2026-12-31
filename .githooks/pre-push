@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks a push that would carry a provider key. Enabled via
+#   git config core.hooksPath .githooks
+echo "Schluessel-Pruefung vor dem Push …"
+if ! node scripts/check-secrets.mjs; then
+  echo "Push abgebrochen: erst die Fundstellen entfernen." >&2
+  exit 1
+fi

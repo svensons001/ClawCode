@@ -7,10 +7,11 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "sh scripts/prepare-engine.sh && electron-builder --linux AppImage",
+    "dist": "node ../scripts/check-secrets.mjs && sh scripts/prepare-engine.sh && electron-builder --linux AppImage",
     "prepare-engine": "sh scripts/prepare-engine.sh",
     "install-desktop": "sh scripts/install-desktop.sh",
-    "smoke": "sh scripts/smoke.sh"
+    "smoke": "sh scripts/smoke.sh",
+    "release": "sh scripts/release.sh"
   },
   "devDependencies": {
     "electron": "^33.2.0",

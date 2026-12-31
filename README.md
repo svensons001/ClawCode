@@ -30,6 +30,18 @@ The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`
 on Ubuntu 24.04+); otherwise run it with `--appimage-extract-and-run`. All
 releases: https://github.com/svensons001/ClawCode/releases
 
+## Uploads carry no keys
+
+Every push and every release passes `scripts/check-secrets.mjs` first: it scans the
+tracked files and, for an AppImage, the packaged UI against known key shapes
+(`sk-…`, `gsk_`, `hf_`, `AIza…`, GitHub tokens, private keys) **and against the
+keys this machine actually holds** (read from the local engine, never printed).
+Findings are reported masked; on a hit the script exits 1.
+
+- `git config core.hooksPath .githooks` enables the pre-push check (already set here).
+- `cd client && bun run release` builds with the check in front and after the build,
+  then runs the UI smoke test.
+
 ## Working agreement
 
 Three files describe how this cowork works: `AGENTS.md` (rules), `SOUL.md` (voice and tone), `USER.md` (the person it works for). They are the live versions from the gateway workspace, with private addresses masked.

@@ -60,6 +60,13 @@ same file at the same time, SQLite handles it through WAL and locks.
 
 ## Releases
 
+`bun run release` is the whole path: secret check on the repository, build,
+secret check on the packaged AppImage (patterns plus the keys this machine holds),
+UI smoke test, then the checksum. Upload only what this script produced; it aborts
+on any finding.
+
+
+
 Built AppImages are published as GitHub release assets, not committed – a single
 file above 100 MB is rejected by git. `bun run dist` builds, then:
 
