@@ -1,5 +1,6 @@
 import { markdown } from "./markdown.js";
 import { openSettings } from "./settings.js";
+import { openChanges, refreshCount } from "./changes.js";
 
 const $ = (id) => document.getElementById(id);
 const api = (path, init) =>
@@ -200,6 +201,7 @@ async function openSession(id) {
   state.messages = [];
   await refreshMessages(true);
   await loadPermissions();
+  refreshCount(state.sessions.find((s) => s.id === id) ?? null);
   connectStream();
 }
 
@@ -249,6 +251,11 @@ async function send(text) {
     $("send").disabled = false;
   }
 }
+
+$("open-changes").onclick = () => {
+  const session = state.sessions.find((s) => s.id === state.current) ?? null;
+  openChanges(session);
+};
 
 $("open-settings").onclick = () => {
   const session = state.sessions.find((s) => s.id === state.current) ?? null;

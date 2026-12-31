@@ -32,6 +32,21 @@ Answers are rendered as markdown by `markdown.js`, a small renderer without
 dependencies (code, inline code, emphasis, links, headings, lists, quotes,
 tables, rules).
 
+## Changes
+
+The "Changes" chip in the header opens a panel with what the agent changed. It
+asks the engine's own vcs endpoints, so it shows the same thing the engine sees:
+
+| Part | Source |
+| --- | --- |
+| file list with status and +/− counts | `GET /rpc/vcs/status` |
+| diff per file, 3 lines of context | `GET /rpc/vcs/diff?mode=…&context=3` |
+| modes | uncommitted (working), whole branch, last commit |
+
+The directory is the session's location and can be typed over in the panel — a
+session started in the home directory can inspect `~/ClawCode` without leaving
+the window. The chip carries the number of changed files for the open session.
+
 ## Settings
 
 The gear in the sidebar opens a settings panel with its own sections:
@@ -81,7 +96,9 @@ web/
   index.html   sidebar, header, transcript, composer
   styles.css   Claw style
   app.js       sessions, messages, permissions, sending, live updates
-  settings.js  settings panel: models, agents, providers, MCP, permissions, general
+  settings.js  settings panel: models, voice, agents, providers, MCP, permissions, general
+  changes.js   changes panel with file list and diff
+  voice-pass.mjs  the voice pass, shared by both servers
   markdown.js  markdown renderer
 ```
 
