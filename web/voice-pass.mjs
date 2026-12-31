@@ -31,7 +31,8 @@ const VOICE_RULES = `Rewrite the finished reply below into a plainer, shorter vo
 Rules:
 - Keep every fact, number, path, command, table and tool output exactly as written.
 - Add nothing: no new numbers, names, files or events.
-- Shorten instead of decorating. No filler, no greetings, no closing pleasantries.
+- Rewrite, do not shorten: keep every point the draft makes, only the wording changes.
+- No filler, no greetings and no closing pleasantries that the draft did not have.
 - If the draft contains code, commands or tables, leave those lines untouched.
 - Answer in the language of the draft.
 - Return only the rewritten text, without preamble and without quotes.`;
