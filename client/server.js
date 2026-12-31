@@ -28,6 +28,65 @@ function startServer({ webDir, upstream, password, meta }) {
         return;
       }
 
+      if (url.pathname === "/api/config-file") {
+        // The engine API only changes MCP servers at runtime, so the settings UI
+        // edits the config file the engine actually uses.
+        let configPath = null;
+        try {
+          const info = await fetch(`${upstream}/api/config`, { headers: { authorization: auth } });
+          if (info.ok) {
+            const docs = await info.json();
+            configPath = (docs.find((d) => d && d.type === "document") || {}).path || null;
+          }
+        } catch {}
+
+        if (!configPath) {
+          res.writeHead(404, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "config document not found" }));
+          return;
+        }
+
+        if (req.method === "POST") {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          let body;
+          try {
+            body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          } catch {
+            body = null;
+          }
+          if (!body || typeof body.text !== "string") {
+            res.writeHead(400, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: "text required" }));
+            return;
+          }
+          try {
+            JSON.parse(body.text);
+          } catch {
+            res.writeHead(400, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: "not valid json" }));
+            return;
+          }
+          const backup = `${configPath}.bak-clawcode-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+          try {
+            if (fs.existsSync(configPath)) fs.copyFileSync(configPath, backup);
+            fs.writeFileSync(configPath, body.text, { mode: 0o644 });
+          } catch (err) {
+            res.writeHead(500, { "content-type": "application/json" });
+            res.end(JSON.stringify({ error: String(err) }));
+            return;
+          }
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ ok: true, path: configPath, backup }));
+          return;
+        }
+
+        const text = fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : "";
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ path: configPath, text, exists: fs.existsSync(configPath) }));
+        return;
+      }
+
       if (url.pathname.startsWith("/rpc/")) {
         const target = upstream + "/api" + url.pathname.slice(4) + (url.search || "");
         const headers = { ...req.headers };

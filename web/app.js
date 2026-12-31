@@ -1,4 +1,5 @@
 import { markdown } from "./markdown.js";
+import { openSettings } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
 const api = (path, init) =>
@@ -233,6 +234,17 @@ async function send(text) {
     $("send").disabled = false;
   }
 }
+
+$("open-settings").onclick = () => {
+  const session = state.sessions.find((s) => s.id === state.current) ?? null;
+  openSettings(session);
+};
+
+document.addEventListener("clawcode:changed", () => {
+  state.sessions = [];
+  loadSessions();
+  refreshMessages(true);
+});
 
 $("new-session").onclick = newSession;
 $("composer").onsubmit = (e) => {

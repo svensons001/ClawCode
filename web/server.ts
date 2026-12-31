@@ -15,7 +15,7 @@
  */
 
 import { $ } from "bun";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -88,6 +88,43 @@ async function proxy(req: Request, path: string) {
   }
 }
 
+// Die Config-Datei der Engine lesen und schreiben. Die Engine-API kann MCP-Server
+// nur zur Laufzeit setzen (weg nach einem Reload), deshalb geht das hier direkt
+// in die Datei, die die Engine benutzt.
+async function configDocumentPath(): Promise<string | null> {
+  try {
+    const res = await fetch(upstream + "/api/config", { headers: { authorization: authHeader } });
+    if (!res.ok) return null;
+    const docs = (await res.json()) as Array<{ type?: string; path?: string }>;
+    return docs.find((d) => d.type === "document")?.path ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function readConfigFile() {
+  const path = await configDocumentPath();
+  if (!path) return Response.json({ error: "config document not found" }, { status: 404 });
+  if (!existsSync(path)) return Response.json({ path, text: "", exists: false });
+  return Response.json({ path, text: readFileSync(path, "utf8"), exists: true });
+}
+
+async function writeConfigFile(req: Request) {
+  const path = await configDocumentPath();
+  if (!path) return Response.json({ error: "config document not found" }, { status: 404 });
+  const body = (await req.json()) as { text?: string };
+  if (typeof body.text !== "string") return Response.json({ error: "text required" }, { status: 400 });
+  try {
+    JSON.parse(body.text);
+  } catch {
+    return Response.json({ error: "not valid json" }, { status: 400 });
+  }
+  const backup = `${path}.bak-clawcode-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  if (existsSync(path)) copyFileSync(path, backup);
+  writeFileSync(path, body.text, { mode: 0o644 });
+  return Response.json({ ok: true, path, backup });
+}
+
 const server = Bun.serve({
   port,
   hostname: "127.0.0.1",
@@ -97,6 +134,10 @@ const server = Bun.serve({
 
     if (url.pathname === "/api/status") {
       return Response.json(await status(), { headers: { "cache-control": "no-store" } });
+    }
+
+    if (url.pathname === "/api/config-file") {
+      return req.method === "POST" ? await writeConfigFile(req) : await readConfigFile();
     }
 
     if (url.pathname.startsWith("/rpc/")) {

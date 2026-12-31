@@ -40,6 +40,15 @@ bun run install-desktop
 # -> ~/.local/share/applications/clawcode.desktop + icon
 ```
 
+## Settings and the config file
+
+The settings panel talks to the engine for models, agents, credentials and
+permissions. MCP servers need the config file, because the engine's MCP endpoint
+only changes the running process. The client therefore serves
+`GET/POST /api/config-file`: it asks the engine which config document is in use,
+returns its text, and writes it back (with a `.bak-clawcode-<timestamp>` backup)
+before reloading the location.
+
 ## Database
 
 On start the client points `OPENCODE_DB` at

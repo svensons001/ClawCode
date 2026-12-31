@@ -32,6 +32,27 @@ Answers are rendered as markdown by `markdown.js`, a small renderer without
 dependencies (code, inline code, emphasis, links, headings, lists, quotes,
 tables, rules).
 
+## Settings
+
+The gear in the sidebar opens a settings panel with its own sections:
+
+| Section | What it does | How |
+| --- | --- | --- |
+| Models | 64 models grouped by provider, filter box; apply to the open session or set the default for an agent | `POST /rpc/session/{id}/model`, `PATCH /rpc/experimental/config` |
+| Agents | every agent with its default model | `PATCH /rpc/experimental/config` |
+| Providers & keys | providers, stored keys (label and integration only, never the value), add / activate / delete | `GET /rpc/provider`, `/rpc/credential` |
+| MCP servers | status, enable/disable, connect/disconnect, add, remove | see below |
+| Permissions | saved "always" rules, revoke | `GET/DELETE /rpc/permission/saved` |
+| General | shell, experimental switches, engine facts | `PATCH /rpc/experimental/config` |
+
+**MCP needs the config file.** The engine's `PUT /experimental/mcp/{server}`
+only changes the running process – the entry is gone after a reload. So the
+panel edits the config document instead: the local server exposes
+`GET/POST /api/config-file` (it asks the engine which path is in use), the panel
+merges the entry in the file's own shape (`mcp.<name>` with `enabled`, not the
+API shape with `disabled`), writes it, and reloads the location. A backup is
+kept as `opencode.json.bak-clawcode-<timestamp>`.
+
 ## Structure
 
 ```
@@ -41,6 +62,7 @@ web/
   index.html   sidebar, header, transcript, composer
   styles.css   Claw style
   app.js       sessions, messages, permissions, sending, live updates
+  settings.js  settings panel: models, agents, providers, MCP, permissions, general
   markdown.js  markdown renderer
 ```
 
@@ -51,7 +73,6 @@ basic auth for the backend, so the password stays inside the server process.
 
 - **Files, artifacts and diffs:** not shown yet (the engine offers
   `/api/vcs/diff`, `/api/fs/list`, `/api/experimental/artifacts`).
-- **Model picker and settings:** the model is displayed, not changeable.
 - **Terminal / PTY:** not embedded (`/api/pty` exists but is a piece of its own).
 - **Images and attachments** in the transcript are shown as a file note only.
 - **Local only:** binds to `127.0.0.1`, never to the network.
