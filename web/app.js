@@ -16,19 +16,21 @@ const escape = (s) =>
 function timeAgo(ms) {
   if (!ms) return "";
   const mins = Math.round((Date.now() - ms) / 60000);
-  if (mins < 1) return "jetzt";
-  if (mins < 60) return `vor ${mins} min`;
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
   const h = Math.round(mins / 60);
-  if (h < 36) return `vor ${h} h`;
-  return `vor ${Math.round(h / 24)} Tagen`;
+  if (h < 36) return `${h} h ago`;
+  return `${Math.round(h / 24)} days ago`;
 }
 
-/* ---------- Kopf und Seitenleiste ---------- */
+/* ---------- Header and sidebar ---------- */
 
 async function loadStatus() {
   try {
     const s = await (await fetch("/api/status")).json();
-    $("version").textContent = `Version ${s.commit?.short ?? "?"}`;
+    $("version").textContent = s.commit?.short
+      ? `Version ${s.commit.short}`
+      : `Client ${s.app ?? "?"}`;
   } catch {}
 }
 
@@ -56,12 +58,12 @@ async function loadSessions() {
   if (!state.current && state.sessions.length) openSession(state.sessions[0].id);
 }
 
-/* ---------- Nachrichten ---------- */
+/* ---------- Messages ---------- */
 
 function partHtml(p) {
   if (p.type === "text") return `<div class="bubble md">${markdown(p.text)}</div>`;
   if (p.type === "reasoning")
-    return `<details class="reasoning"><summary>Denkschritt</summary><div class="md small">${markdown(p.text)}</div></details>`;
+    return `<details class="reasoning"><summary>Reasoning</summary><div class="md small">${markdown(p.text)}</div></details>`;
   if (p.type === "tool") {
     const st = p.state ?? {};
     const status = st.status ?? "?";
@@ -81,7 +83,7 @@ function partHtml(p) {
 function render() {
   const box = $("transcript");
   if (!state.messages.length) {
-    box.innerHTML = `<div class="empty"><p><strong>Neue Sitzung.</strong></p><p class="muted">Schreib unten die erste Nachricht.</p></div>`;
+    box.innerHTML = `<div class="empty"><p><strong>New session.</strong></p><p class="muted">Write the first message below.</p></div>`;
     return;
   }
   const stick = box.scrollTop + box.clientHeight > box.scrollHeight - 120;
@@ -92,8 +94,8 @@ function render() {
       const body = parts.map(partHtml).join("");
       if (!body) return "";
       return `<div class="msg ${role}">
-        <div class="msgHead"><span>${role === "user" ? "Du" : escape(m.agent?.name ?? "ClawCode")}</span>
-        <span class="muted">${m.time?.created ? new Date(m.time.created).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : ""}</span></div>
+        <div class="msgHead"><span>${role === "user" ? "You" : escape(m.agent?.name ?? "ClawCode")}</span>
+        <span class="muted">${m.time?.created ? new Date(m.time.created).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}</span></div>
         ${body}</div>`;
     })
     .join("");
@@ -110,16 +112,16 @@ async function refreshMessages(force) {
 
     const session = state.sessions.find((s) => s.id === state.current);
     if (session) {
-      $("chip-model").textContent = `Modell ${session.model?.modelID ?? session.model?.id ?? "–"}`;
+      $("chip-model").textContent = `Model ${session.model?.modelID ?? session.model?.id ?? "–"}`;
       const t = session.tokens ?? {};
-      $("chip-tokens").textContent = `Kontext ${fmtNum(t.input)} rein / ${fmtNum(t.output)} raus`;
+      $("chip-tokens").textContent = `Context ${fmtNum(t.input)} in / ${fmtNum(t.output)} out`;
       $("session-title").textContent = session.title || session.location?.directory || session.id;
       $("session-meta").textContent = `${session.location?.directory ?? ""} · ${timeAgo(session.time?.updated)}`;
     }
   } catch {}
 }
 
-/* ---------- Freigaben ---------- */
+/* ---------- Permissions ---------- */
 
 async function loadPermissions() {
   if (!state.current) return;
@@ -146,9 +148,9 @@ function renderPermissions() {
         <span class="muted">${escape((p.resources || []).join(", ").slice(0, 160))}</span></div>
         ${p.message ? `<p class="muted">${escape(p.message)}</p>` : ""}
         <div class="permBtns">
-          <button data-req="${escape(p.id)}" data-dec="once">Erlauben</button>
-          <button data-req="${escape(p.id)}" data-dec="always" class="ghost">Immer</button>
-          <button data-req="${escape(p.id)}" data-dec="reject" class="danger">Ablehnen</button>
+          <button data-req="${escape(p.id)}" data-dec="once">Allow</button>
+          <button data-req="${escape(p.id)}" data-dec="always" class="ghost">Always</button>
+          <button data-req="${escape(p.id)}" data-dec="reject" class="danger">Reject</button>
         </div>
       </div>`,
     )
@@ -170,7 +172,7 @@ async function replyPermission(id, decision) {
   await loadPermissions();
 }
 
-/* ---------- Sitzung öffnen, Live-Stream ---------- */
+/* ---------- Open session, live stream ---------- */
 
 async function openSession(id) {
   state.current = id;
@@ -205,7 +207,7 @@ function connectStream() {
   } catch {}
 }
 
-/* ---------- Senden ---------- */
+/* ---------- Send ---------- */
 
 async function newSession() {
   try {
@@ -214,7 +216,7 @@ async function newSession() {
     if (created?.id) openSession(created.id);
     $("input").focus();
   } catch (err) {
-    alert("Sitzung konnte nicht angelegt werden: " + err);
+    alert("Could not create session: " + err);
   }
 }
 
@@ -226,7 +228,7 @@ async function send(text) {
     await api(`/session/${state.current}/prompt`, { method: "POST", body: JSON.stringify({ text }) });
     await refreshMessages(false);
   } catch (err) {
-    alert("Senden fehlgeschlagen: " + err);
+    alert("Sending failed: " + err);
   } finally {
     $("send").disabled = false;
   }

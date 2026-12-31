@@ -1,7 +1,7 @@
-// Sehr kleiner Markdown-Renderer – bewusst ohne Abhängigkeiten.
-// Deckt ab: Codeblöcke, Inline-Code, fett/kursiv/durchgestrichen, Links,
-// Überschriften, Listen, Zitate, Tabellen, Trennlinien, Absätze.
-// Alles wird zuerst escaped, danach werden Strukturen gesetzt.
+// Tiny markdown renderer – deliberately without dependencies.
+// Covers: code blocks, inline code, bold/italic/strikethrough, links,
+// headings, lists, quotes, tables, rules, paragraphs.
+// Everything is escaped first, structures are applied afterwards.
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -12,7 +12,7 @@ function inline(text) {
   s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
   s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  // nackte URLs
+  // bare URLs
   s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
   return s;
 }
@@ -36,7 +36,7 @@ export function markdown(src) {
   while (i < lines.length) {
     const line = lines[i];
 
-    // Codeblock
+    // code block
     if (/^```/.test(line.trim())) {
       const lang = line.trim().slice(3).trim();
       const buf = [];
@@ -49,7 +49,7 @@ export function markdown(src) {
       continue;
     }
 
-    // Tabelle
+    // table
     if (/\|/.test(line) && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1])) {
       const block = [line];
       let j = i + 1;
@@ -62,23 +62,23 @@ export function markdown(src) {
       }
     }
 
-    // Überschrift
+    // heading
     const h = line.match(/^(#{1,4})\s+(.*)$/);
     if (h) {
-      const level = h[1].length + 1; // h1 bleibt der Sitzungstitel
+      const level = h[1].length + 1; // h1 stays the session title
       out.push(`<h${level}>${inline(h[2])}</h${level}>`);
       i++;
       continue;
     }
 
-    // Trennlinie
+    // horizontal rule
     if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
       out.push("<hr />");
       i++;
       continue;
     }
 
-    // Zitat
+    // quote
     if (/^\s*>\s?/.test(line)) {
       const buf = [];
       while (i < lines.length && /^\s*>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ""));
@@ -86,7 +86,7 @@ export function markdown(src) {
       continue;
     }
 
-    // Listen
+    // lists
     if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
       const ordered = /^\s*\d+\./.test(line);
       const items = [];
@@ -98,13 +98,13 @@ export function markdown(src) {
       continue;
     }
 
-    // Leerzeile
+    // blank line
     if (line.trim() === "") {
       i++;
       continue;
     }
 
-    // Absatz
+    // paragraph
     const buf = [];
     while (
       i < lines.length &&

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,29 +29,29 @@
         </div>
       </div>
 
-      <button id="new-session" class="newBtn">+ Neue Sitzung</button>
+      <button id="new-session" class="newBtn">+ New session</button>
 
       <div class="sessionsHead">
-        <span>Sitzungen</span>
+        <span>Sessions</span>
         <span id="session-count" class="muted">–</span>
       </div>
       <ul id="sessions" class="sessions"></ul>
 
       <div class="sideFoot">
         <span id="version" class="chip">Version …</span>
-        <a id="repo-link" href="https://github.com/svensons001/ClawCode" target="_blank" rel="noopener">Repo</a>
+        <a id="repo-link" href="https://github.com/svensons001/ClawCode" target="_blank" rel="noopener">Repository</a>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div class="title">
-          <h1 id="session-title">Keine Sitzung gewählt</h1>
-          <p id="session-meta" class="muted">Links eine Sitzung wählen oder neu anlegen</p>
+          <h1 id="session-title">No session selected</h1>
+          <p id="session-meta" class="muted">Pick a session on the left or create a new one</p>
         </div>
         <div class="chips">
-          <span class="chip" id="chip-model">Modell –</span>
-          <span class="chip" id="chip-tokens">Kontext –</span>
+          <span class="chip" id="chip-model">Model –</span>
+          <span class="chip" id="chip-tokens">Context –</span>
         </div>
       </header>
 
@@ -59,15 +59,15 @@
 
       <section id="transcript" class="transcript">
         <div class="empty">
-          <p><strong>Bereit.</strong></p>
-          <p class="muted">Dies ist der Cowork von ClawCode – dieselbe Engine wie deine CLI, nur im Browser.
-            Wähle links eine Sitzung oder lege eine neue an.</p>
+          <p><strong>Ready.</strong></p>
+          <p class="muted">This is the ClawCode cowork – the same engine as your CLI, in the browser.
+            Pick a session on the left or create a new one.</p>
         </div>
       </section>
 
       <form id="composer" class="composer">
-        <textarea id="input" rows="2" placeholder="Nachricht an ClawCode …  (Enter senden, Shift+Enter neue Zeile)" disabled></textarea>
-        <button id="send" type="submit" disabled>Senden</button>
+        <textarea id="input" rows="2" placeholder="Message ClawCode …  (Enter sends, Shift+Enter adds a line)" disabled></textarea>
+        <button id="send" type="submit" disabled>Send</button>
       </form>
     </main>
 

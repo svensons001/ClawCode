@@ -1,39 +1,56 @@
 # ClawCode Client
 
-Desktop-Hülle um das Cowork-Frontend. Beim Start:
+Desktop shell around the cowork frontend. On start it:
 
-1. sucht die Engine (`clawcode`) und startet sie bei Bedarf auf `127.0.0.1:4399`
-2. liefert die Oberfläche aus `web/` auf einem freien lokalen Port
-3. proxyt `/rpc/*` zur Engine – die Basic-Auth bleibt im Hauptprozess
-4. öffnet ein Fenster mit der Oberfläche
+1. looks for the engine (`clawcode`) and starts it on `127.0.0.1:4399` when needed
+2. serves the UI from `web/` on a free local port
+3. proxies `/rpc/*` to the engine – the basic auth stays in the main process
+4. opens a window with the UI
 
-## Entwickeln
+## Develop
 
 ```sh
 cd client
-bun install          # oder npm install
+bun install          # or npm install
 ./node_modules/.bin/electron .
 ```
 
-Die Engine wird über `CLAWCODE_BIN` gesucht (Standard: `clawcode` im PATH).
-Das Serverpasswort liegt in `~/.config/clawcode/server-password` und wird beim
-ersten Start erzeugt.
+The engine is looked up in this order: `CLAWCODE_BIN`, the engine bundled in the
+AppImage (`resources/engine/clawcode`), then `clawcode` from `PATH`. The server
+password lives in `~/.config/clawcode/server-password` and is created on first
+start.
 
-## AppImage bauen
+## Build an AppImage
 
 ```sh
 cd client
-node node_modules/.bin/electron-builder --linux AppImage
-# Ergebnis: dist/ClawCode-<version>-x86_64.AppImage
+bun run dist         # prepares the engine, then runs electron-builder
+# result: dist/ClawCode-<version>-x86_64.AppImage (~236 MB)
 ```
 
-Enthalten sind die Oberfläche (aus `../web`) und Electron. **Nicht** enthalten
-ist die Engine – die AppImage ruft `clawcode` aus dem PATH auf. Für eine
-vollständig eigenständige AppImage muss das Binary als `extraResources`
-mitgepackt und `CLAWCODE_BIN` im `main.js` auf den Ressourcenpfad gesetzt werden.
+`scripts/prepare-engine.sh` builds the engine from `../packages/cli` if needed
+and copies it to `engine/clawcode`; `package.json` ships it as `extraResources`.
+The AppImage is self-contained: it does not need ClawCode installed.
 
-## Stand
+## Install for the current user
 
-- Fenster, Engine-Start, Proxy, externer Link im Systembrowser: funktioniert
-- Getestet: Start aus dem Quellbaum und aus der gebauten AppImage (`0.1.0`, 103 MB)
-- Offen: Engine mitpacken, Icon im Fenster/Taskleiste prüfen, Auto-Update
+```sh
+bun run install-desktop
+# -> ~/AppImages/clawcode/ClawCode-<version>-x86_64.AppImage
+# -> ~/.local/share/applications/clawcode.desktop + icon
+```
+
+## Database
+
+On start the client points `OPENCODE_DB` at
+`~/.local/share/opencode/opencode.db` unless it is set already – the same
+database the CLI uses. Without it the engine would create an empty channel
+database (`opencode-main.db`) and show no history. If another engine uses the
+same file at the same time, SQLite handles it through WAL and locks.
+
+## State
+
+- Window, engine start, proxy, external links in the system browser: working
+- Tested: start from the source tree; the built AppImage (`0.1.0`, 236 MB) started
+  without ClawCode in `PATH` – engine from the AppImage, 32 sessions, transcript loaded
+- Open: taskbar icon check, auto-update

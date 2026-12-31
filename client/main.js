@@ -1,7 +1,7 @@
-// ClawCode Client – Electron-Hülle um das Cowork-Frontend.
+// ClawCode client – Electron shell around the cowork frontend.
 //
-// Startet (falls nötig) die ClawCode-Engine als Backend, liefert die
-// Oberfläche lokal aus und öffnet sie in einem Fenster.
+// Starts the ClawCode engine as a backend when needed, serves the UI
+// locally and opens it in a window.
 
 const { app, BrowserWindow, shell, dialog } = require("electron");
 const { spawn, execFileSync } = require("node:child_process");
@@ -12,7 +12,11 @@ const path = require("node:path");
 const { startServer } = require("./server.js");
 
 const ENGINE_PORT = 4399;
-const ENGINE_BIN = process.env.CLAWCODE_BIN || "clawcode";
+const ENGINE_BIN =
+  process.env.CLAWCODE_BIN ||
+  (fs.existsSync(path.join(process.resourcesPath || "", "engine", "clawcode"))
+    ? path.join(process.resourcesPath, "engine", "clawcode")
+    : "clawcode");
 
 let win = null;
 let engine = null;
@@ -48,8 +52,16 @@ async function ensureEngine(pw) {
     return { spawned: false, missing: true };
   }
 
+  // Use the same database as the CLI, otherwise the engine starts with an empty
+  // channel database (opencode-main.db) and shows no history.
+  const env = { ...process.env, OPENCODE_PASSWORD: pw };
+  if (!env.OPENCODE_DB) {
+    const shared = path.join(os.homedir(), ".local", "share", "opencode", "opencode.db");
+    if (fs.existsSync(shared)) env.OPENCODE_DB = shared;
+  }
+
   engine = spawn(ENGINE_BIN, ["serve", "--hostname", "127.0.0.1", "--port", String(ENGINE_PORT)], {
-    env: { ...process.env, OPENCODE_PASSWORD: pw },
+    env,
     stdio: "ignore",
     detached: false,
   });
@@ -62,7 +74,7 @@ async function ensureEngine(pw) {
 }
 
 function webDir() {
-  // In der AppImage liegen die Dateien unter resources/web, im Repo unter ../web
+  // In the AppImage the files live under resources/web, in the repo under ../web
   const packaged = path.join(process.resourcesPath, "web");
   if (fs.existsSync(packaged)) return packaged;
   return path.join(__dirname, "..", "web");
@@ -74,9 +86,9 @@ async function boot() {
 
   if (status.missing || status.failed) {
     const hint = status.missing
-      ? `Die Engine "${ENGINE_BIN}" wurde nicht gefunden. Bitte ClawCode installieren oder CLAWCODE_BIN setzen.`
-      : `Die Engine antwortet nicht auf 127.0.0.1:${ENGINE_PORT}.`;
-    dialog.showErrorBox("ClawCode – Engine nicht erreichbar", hint);
+      ? `The engine "${ENGINE_BIN}" was not found.`
+      : `The engine does not answer on 127.0.0.1:${ENGINE_PORT}.`;
+    dialog.showErrorBox("ClawCode – engine not reachable", hint);
     app.quit();
     return;
   }
@@ -117,7 +129,7 @@ async function boot() {
   win.setMenuBarVisibility(false);
   win.loadURL(`http://127.0.0.1:${started.port}/`);
 
-  // externe Links im Systembrowser öffnen
+  // open external links in the system browser
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: "deny" };

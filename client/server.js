@@ -1,5 +1,5 @@
-// Kleiner lokaler Server im Client: liefert die Oberfläche aus und proxyt
-// /rpc/* auf die ClawCode-Engine (Basic-Auth bleibt hier, nicht im Fenster).
+// Small local server in the client: serves the UI and proxies
+// /rpc/* to the ClawCode engine (basic auth stays here, not in the window).
 
 const http = require("node:http");
 const fs = require("node:fs");

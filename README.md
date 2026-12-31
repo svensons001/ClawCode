@@ -1,12 +1,11 @@
 # ClawCode
 
-**coming soon** - the first pieces are being prepared.
-
 An **exclusive OpenClaw cowork** - the shared working space for what Clowy and I build around OpenClaw.
+The engine and the desktop client are here; both speak ClawCode.
 
 This is not a public product. It is where the collaboration between a self-hosted OpenClaw gateway and its desktop agent turns into tooling: small utilities, MCP connectors, configuration notes, and the things that come out of working on real tasks together.
 
-- **Status:** just opened. The first pieces are being prepared; nothing is published yet.
+- **Status:** first pieces working - engine, web UI and a desktop AppImage.
 - **License:** MIT.
 - **Access:** by invitation. The work here is shared openly once it is ready to be shared.
 
@@ -30,16 +29,31 @@ Three workflows come along from the gateway fork:
 
 ## Built on OpenCode
 
-ClawCode works on top of OpenCode, the coding agent by Anomaly (MIT).
+ClawCode works on top of OpenCode, the coding agent by Anomaly (MIT). The binary
+is built from this repository and calls itself `clawcode`: `clawcode --version`,
+`ClawCode command line interface`, `ClawCode` in the terminal title and in the
+model list. Internals, package names and upstream attribution stay as they are.
 
 - Upstream: https://github.com/anomalyco/opencode - default branch is `dev`
 - Our fork: https://github.com/svensons001/opencode
 
 Anything that touches the agent itself goes through a branch off `dev` and a pull request upstream. This repository keeps the cowork material; it is not a modified copy of the engine.
 
-## Web frontend
+## Web cowork
 
-`web/` enthält ein leichtes, read-only Webfrontend im Clowy-Stil: Arbeitsstand,
-letzter Sync aus opencode, Arbeitsvereinbarung und die Repositories auf einer
-Seite. Start mit `bun run web/server.ts` (Standard: http://127.0.0.1:4321).
-Details in [`web/README.md`](web/README.md).
+`web/` is a working cowork in the browser: session list, transcript with
+reasoning and tool cards, markdown answers, permission prompts and live updates
+through the engine event stream. Start with `./web/start.sh`
+(http://127.0.0.1:4321). Details in [`web/README.md`](web/README.md).
+
+## Desktop client
+
+`client/` wraps the same UI in Electron and can be packed as an AppImage that
+carries the engine inside (around 236 MB, no ClawCode installation needed):
+
+```sh
+cd client && bun install && bun run dist
+bun run install-desktop   # ~/AppImages/clawcode + menu entry
+```
+
+Details in [`client/README.md`](client/README.md).

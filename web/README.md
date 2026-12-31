@@ -1,68 +1,57 @@
-# ClawCode Cowork – Webfrontend
+# ClawCode Cowork – web frontend
 
-Ein Cowork im Browser: dieselbe Engine wie die CLI, im Clowy-Stil (dunkles Navy,
-Silber, abgerundete Karten). Kein Framework, kein Build – Bun, HTML, CSS, etwas
-JavaScript.
+A cowork in the browser: the same engine as the CLI, wrapped in the Claw style
+(dark navy, silver, rounded cards). No framework, no build step – Bun, HTML, CSS
+and a little JavaScript.
 
-## Starten
+## Start
 
 ```sh
 ./web/start.sh            # http://127.0.0.1:4321
-./web/start.sh 8080       # anderer Port
+./web/start.sh 8080       # another port
 ```
 
-`start.sh` erzeugt beim ersten Mal ein Serverpasswort unter
-`~/.config/clawcode/server-password` (Rechte 600), startet das Backend
-(`clawcode serve`, Port 4399) falls es noch nicht läuft, und danach das
-Frontend. Das Passwort wird nie an den Browser gegeben.
+`start.sh` creates a server password at `~/.config/clawcode/server-password`
+(mode 600) on first run, starts the backend (`clawcode serve`, port 4399) if it
+is not running yet, and then the frontend. The password never reaches the
+browser.
 
-## Was die Oberfläche kann
+## What the UI does
 
-| Bereich | Funktion | Endpunkt |
+| Area | Function | Endpoint |
 | --- | --- | --- |
-| Seitenleiste | alle Sitzungen, sortiert nach letzter Aktivität | `GET /rpc/session` |
-| Neu | Sitzung anlegen und direkt öffnen | `POST /rpc/session` |
-| Verlauf | Nachrichten mit Text, Denkschritten (einklappbar) und Tool-Aufrufen inkl. Ein-/Ausgabe | `GET /rpc/session/{id}/message` |
-| Eingabe | Nachricht senden, Enter sendet, Shift+Enter neue Zeile | `POST /rpc/session/{id}/prompt` |
-| Kopfzeile | Modell und Kontextverbrauch (rein/raus) der gewählten Sitzung | aus der Sitzungsliste |
-| Nachladen | alle 2,5 s der offene Verlauf, alle 15 s die Sitzungsliste | – |
+| Sidebar | all sessions, newest activity first | `GET /rpc/session` |
+| New | create a session and open it | `POST /rpc/session` |
+| Transcript | messages with text, collapsible reasoning and tool calls including input and output | `GET /rpc/session/{id}/message` |
+| Composer | send a message, Enter sends, Shift+Enter adds a line | `POST /rpc/session/{id}/prompt` |
+| Permissions | allow / always / reject a pending request | `POST /rpc/session/{id}/permission/{requestID}/reply` |
+| Header | model and context usage (in / out) of the open session | from the session data |
+| Live | event stream pushes updates, polling stays as a fallback | `GET /rpc/event` |
 
-## Aufbau
+Answers are rendered as markdown by `markdown.js`, a small renderer without
+dependencies (code, inline code, emphasis, links, headings, lists, quotes,
+tables, rules).
+
+## Structure
 
 ```
 web/
-  start.sh     Backend + Frontend starten
-  server.ts    Bun-Server: liefert die Dateien und proxyt /rpc/* auf /api/*
-  index.html   Seitenleiste, Kopfzeile, Verlauf, Eingabe
-  styles.css   Clowy-Stil
-  app.js       Sitzungen, Nachrichten, Senden, Nachladen
+  start.sh     start backend + frontend
+  server.ts    Bun server: serves the files, proxies /rpc/* to /api/*
+  index.html   sidebar, header, transcript, composer
+  styles.css   Claw style
+  app.js       sessions, messages, permissions, sending, live updates
+  markdown.js  markdown renderer
 ```
 
-Der Browser spricht **nur** mit diesem Server (gleiche Herkunft, kein CORS).
-Der Proxy hängt die Basic-Auth für das Backend an – Passwort bleibt im
-Serverprozess.
+The browser only talks to this server (same origin, no CORS). The proxy adds the
+basic auth for the backend, so the password stays inside the server process.
 
-## Stand der Angleichung an OpenWork
+## Limits
 
-| OpenWork | hier |
-| --- | --- |
-| Sitzungsliste, Chat, Composer | vorhanden |
-| Markdown in Antworten (Tabellen, Listen, Code) | vorhanden (`web/markdown.js`, eigener Mini-Renderer) |
-| Tool-Karten mit Ein-/Ausgabe, Denkschritte | vorhanden, einklappbar |
-| Freigabedialog für Berechtigungen | vorhanden (Erlauben / Immer / Ablehnen) |
-| Live-Aktualisierung | Event-Stream `/api/event` per SSE, zusätzlich Polling als Rückfall |
-| Dateien/Artefakte, Diff-Ansicht | **fehlt** |
-| Modellwahl, Einstellungen | **fehlt** (Modell wird nur angezeigt) |
-| Terminal/Pty, Bilder-Rendering | **fehlt** |
-
-## Grenzen
-
-- **Read-only-Statusblock:** `/api/status` liefert weiterhin Repo-Stand, letzten
-  opencode-Sync und Laufzeit (siehe `server.ts`), wird in der Oberfläche aber nur
-  als Versionschip genutzt.
-- **Kein Markdown-Rendering:** Antworten erscheinen als reiner Text (Zeilenumbrüche
-  bleiben). Tabellen und Hervorhebungen werden nicht gesetzt.
-- **Kein Live-Event-Stream:** Es wird gepollt, nicht über `/api/event` gestreamt.
-- **Kein Tool-Freigabedialog:** Berechtigungsanfragen (`/api/session/{id}/permission`)
-  werden nicht angezeigt; im Zweifel die CLI nehmen.
-- **Lokal only:** bindet an `127.0.0.1`, nicht ins Netz.
+- **Files, artifacts and diffs:** not shown yet (the engine offers
+  `/api/vcs/diff`, `/api/fs/list`, `/api/experimental/artifacts`).
+- **Model picker and settings:** the model is displayed, not changeable.
+- **Terminal / PTY:** not embedded (`/api/pty` exists but is a piece of its own).
+- **Images and attachments** in the transcript are shown as a file note only.
+- **Local only:** binds to `127.0.0.1`, never to the network.

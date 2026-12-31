@@ -1,16 +1,16 @@
 #!/usr/bin/env bun
 /**
- * ClawCode Cowork – Webfrontend
+ * ClawCode Cowork – web frontend server
  *
- * Zwei Aufgaben:
- *  1. Statische Oberflaeche aus ./web ausliefern
- *  2. Als Proxy zu ClawCode dienen: /rpc/*  ->  <CLAWCODE_SERVER>/api/*
- *     Der Browser spricht also nur mit diesem Server (gleiche Herkunft),
- *     die Basic-Auth zum Backend bleibt hier.
+ * Two jobs:
+ *  1. serve the static UI from ./web
+ *  2. act as a proxy to ClawCode: /rpc/*  ->  <CLAWCODE_SERVER>/api/*
+ *     The browser only talks to this server (same origin), the basic auth
+ *     for the backend stays here.
  *
  * Start:
- *   OPENCODE_PASSWORD=<serverpasswort> bun run web/server.ts
- *   optional: CLAWCODE_SERVER=http://127.0.0.1:4399  (Standard)
+ *   OPENCODE_PASSWORD=<server password> bun run web/server.ts
+ *   optional: CLAWCODE_SERVER=http://127.0.0.1:4399  (default)
  *             --port 4321
  */
 
@@ -112,4 +112,4 @@ const server = Bun.serve({
 
 console.log(`ClawCode Cowork:  http://127.0.0.1:${server.port}`);
 console.log(`Repo:             ${root}`);
-console.log(`Backend:          ${upstream}${password ? " (mit Auth)" : " (ohne Passwort – Backend wird 401 liefern)"}`);
+console.log(`Backend:          ${upstream}${password ? " (with auth)" : " (no password – backend will answer 401)"}`);
