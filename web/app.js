@@ -22,12 +22,21 @@ async function loadStatus() {
 
 async function loadSessions() {
   let data = [];
+  const search = ($("session-search")?.value ?? "").trim();
   try {
-    data = (await (await api("/session")).json()).data ?? [];
+    // Without the flag the engine returns archived sessions too, so the sidebar
+    // would keep showing an archived session.
+    const params = new URLSearchParams({ archived: "false" });
+    if (search) params.set("search", search);
+    data = (await (await api(`/session?${params}`)).json()).data ?? [];
   } catch {}
 
   state.sessions = data.sort((a, b) => (b.time?.updated ?? 0) - (a.time?.updated ?? 0));
   $("session-count").textContent = String(state.sessions.length);
+
+  // While a title is being edited, the periodic refresh must not rebuild the
+  // list: it would destroy the input mid-typing.
+  if (document.querySelector(".sRename")) return;
 
   const list = $("sessions");
   list.innerHTML = "";
@@ -36,8 +45,23 @@ async function loadSessions() {
     li.className = "session" + (state.current === s.id ? " active" : "");
     const title = (s.title || s.location?.directory || s.id).split("/").pop();
     li.innerHTML = `<span class="sTitle">${escape(title)}</span>
-      <span class="sMeta">${escape(s.model?.modelID ?? s.model?.id ?? "")} · ${timeAgo(s.time?.updated)}</span>`;
-    li.onclick = () => openSession(s.id);
+      <span class="sMeta">${escape(s.model?.modelID ?? s.model?.id ?? "")} · ${timeAgo(s.time?.updated)}</span>
+      <span class="sActions">
+        <button class="sAction" data-rename="${escape(s.id)}" title="Rename">✎</button>
+        <button class="sAction" data-archive="${escape(s.id)}" title="Archive">🗄</button>
+      </span>`;
+    li.onclick = (event) => {
+      if (event.target.closest(".sAction")) return;
+      openSession(s.id);
+    };
+    li.querySelector("button[data-rename]").onclick = (event) => {
+      event.stopPropagation();
+      startRename(li, s);
+    };
+    li.querySelector("button[data-archive]").onclick = async (event) => {
+      event.stopPropagation();
+      await archiveSession(s);
+    };
     list.appendChild(li);
   }
 
@@ -262,6 +286,62 @@ async function newSession() {
   }
 }
 
+function startRename(li, session) {
+  if (li.querySelector("input")) return;
+  const title = (session.title || session.location?.directory || session.id).split("/").pop();
+  const input = document.createElement("input");
+  input.className = "sRename";
+  input.value = title;
+  const label = li.querySelector(".sTitle");
+  label.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const value = input.value.trim();
+    if (save && value && value !== title) {
+      try {
+        await api(`/session/${session.id}`, { method: "PATCH", body: JSON.stringify({ title: value }) });
+        document.dispatchEvent(new CustomEvent("clawcode:changed"));
+      } catch (err) {
+        alert("Rename failed: " + err);
+      }
+    }
+    await loadSessions();
+    if (save && state.current === session.id) await refreshMessages(true);
+  };
+
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  };
+  input.onblur = () => finish(true);
+}
+
+async function archiveSession(session) {
+  try {
+    await api(`/session/${session.id}`, { method: "PATCH", body: JSON.stringify({ archived: true }) });
+    if (state.current === session.id) {
+      state.current = null;
+      state.messages = [];
+    }
+    await loadSessions();
+    const next = state.sessions[0];
+    if (!state.current && next) openSession(next.id);
+  } catch (err) {
+    alert("Archive failed: " + err);
+  }
+}
+
 const pendingFiles = [];
 
 async function send(text) {
@@ -365,6 +445,11 @@ $("input").addEventListener("keydown", (e) => {
     e.preventDefault();
     send($("input").value);
   }
+});
+
+$("session-search").addEventListener("input", () => {
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(() => loadSessions(), 250);
 });
 
 loadStatus();

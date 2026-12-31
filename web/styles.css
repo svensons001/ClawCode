@@ -797,3 +797,52 @@ body.terminal-open { overflow: hidden; }
 .modelPopRow:hover { background: rgba(255, 255, 255, 0.06); }
 .modelPopRow.active { background: rgba(125, 211, 252, 0.12); border-color: rgba(125, 211, 252, 0.35); }
 .modelPopFoot { padding: 8px 12px; border-top: 1px solid var(--line); font-size: 11.5px; }
+
+/* ---------- Sitzungsliste: Suche und Aktionen ---------- */
+
+.sessionSearch {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.sessionSearch:focus { border-color: rgba(125, 211, 252, 0.4); }
+
+.session { position: relative; }
+.sActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  gap: 2px;
+}
+.session:hover .sActions, .session.active .sActions, .session:focus-within .sActions { display: flex; }
+.sAction {
+  border: 1px solid var(--line);
+  background: rgba(11, 18, 32, 0.9);
+  color: var(--muted);
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.sAction:hover { color: #fff; border-color: rgba(125, 211, 252, 0.4); }
+
+.sRename {
+  width: 100%;
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  background: rgba(125, 211, 252, 0.08);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 3px 7px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}

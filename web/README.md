@@ -47,6 +47,14 @@ The directory is the session's location and can be typed over in the panel — a
 session started in the home directory can inspect `~/ClawCode` without leaving
 the window. The chip carries the number of changed files for the open session.
 
+## Session list
+
+The sidebar searches through the engine (`GET /session?search=…&archived=false`,
+debounced 250 ms) and offers two actions per row: rename (inline input, Enter
+saves, Escape cancels, the periodic refresh pauses while it is open) and archive
+(`PATCH /session/{id} { archived: true }`). Archived sessions leave the list; the
+engine keeps them and returns them with `archived=true`.
+
 ## Model per session
 
 The model chip in the header is a button: it opens a filterable picker (grouped by
