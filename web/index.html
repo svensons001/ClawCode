@@ -72,7 +72,12 @@
       </section>
 
       <form id="composer" class="composer">
+        <div id="attachments" class="attachments" hidden></div>
         <textarea id="input" rows="2" placeholder="Message ClawCode …  (Enter sends, Shift+Enter adds a line)" disabled></textarea>
+        <div class="composerTools">
+          <button type="button" id="attach" class="iconBtn" title="Attach a file">📎</button>
+          <input type="file" id="attach-input" multiple hidden />
+        </div>
         <button id="send" type="submit" disabled>Send</button>
       </form>
     </main>

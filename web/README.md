@@ -47,6 +47,15 @@ The directory is the session's location and can be typed over in the panel — a
 session started in the home directory can inspect `~/ClawCode` without leaving
 the window. The chip carries the number of changed files for the open session.
 
+## Attachments
+
+User messages show their text and their files. Images render inline (up to 6 MB),
+text files become a collapsible block, everything else a file card with type and
+size. The paperclip in the composer attaches up to ten files: they are read as
+data URLs in the browser and sent with `files: [{ uri, name }]`, which is what the
+engine's prompt endpoint takes. A session can be opened directly with
+`?session=<id>`, which the desktop client uses for deep links.
+
 ## Terminal
 
 The "Terminal" chip opens a shell in the session's directory, rendered with

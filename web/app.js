@@ -58,6 +58,11 @@ async function loadSessions() {
     list.appendChild(li);
   }
 
+  const wanted = new URLSearchParams(location.search).get("session");
+  if (wanted && state.sessions.some((s) => s.id === wanted) && state.current !== wanted) {
+    openSession(wanted);
+    return;
+  }
   if (!state.current && state.sessions.length) openSession(state.sessions[0].id);
 }
 
@@ -90,6 +95,37 @@ function partHtml(p) {
   return "";
 }
 
+const MAX_INLINE_IMAGE = 6 * 1024 * 1024;
+
+function fileHtml(file) {
+  const name = escape(file?.name ?? file?.source?.uri ?? "file");
+  const mime = String(file?.mime ?? "");
+  const b64 = file?.data ?? "";
+  const bytes = b64 ? Math.round((b64.length * 3) / 4) : 0;
+  const size = bytes ? (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(0)} KB`) : "";
+
+  if (mime.startsWith("image/") && b64.length && b64.length < MAX_INLINE_IMAGE) {
+    return `<figure class="attachment image">
+      <img src="data:${escape(mime)};base64,${b64}" alt="${name}" loading="lazy" />
+      <figcaption>${name}${size ? ` · ${size}` : ""}</figcaption>
+    </figure>`;
+  }
+
+  if (mime.startsWith("text/") && b64.length && b64.length < 200_000) {
+    let text = "";
+    try {
+      text = decodeURIComponent(escape(atob(b64)));
+    } catch {}
+    return `<details class="attachment text"><summary>${name}${size ? ` · ${size}` : ""}</summary><pre>${escape(
+      text.slice(0, 4000),
+    )}</pre></details>`;
+  }
+
+  return `<div class="attachment file"><span class="fileIcon">📄</span><span>${name}</span><span class="muted">${
+    mime || "file"
+  }${size ? ` · ${size}` : ""}</span></div>`;
+}
+
 function render() {
   const box = $("transcript");
   if (!state.messages.length) {
@@ -99,9 +135,13 @@ function render() {
   const stick = box.scrollTop + box.clientHeight > box.scrollHeight - 120;
   box.innerHTML = state.messages
     .map((m) => {
+      if (m.type === "idle") return "";
       const role = m.type === "user" ? "user" : "assistant";
       const parts = Array.isArray(m.content) ? m.content : [];
-      const body = parts.map(partHtml).join("");
+      const body =
+        role === "user"
+          ? [m.text ? `<div class="bubble md">${markdown(m.text)}</div>` : "", ...(m.files ?? []).map(fileHtml)].join("")
+          : parts.map(partHtml).join("");
       if (!body) return "";
       return `<div class="msg ${role}">
         <div class="msgHead"><span>${role === "user" ? "You" : escape(m.agent?.name ?? "ClawCode")}</span>
@@ -239,19 +279,72 @@ async function newSession() {
   }
 }
 
+const pendingFiles = [];
+
 async function send(text) {
-  if (!state.current || !text.trim()) return;
+  if (!state.current) return;
+  if (!text.trim() && !pendingFiles.length) return;
+  const files = pendingFiles.splice(0).map((f) => ({ uri: f.uri, name: f.name }));
+  renderAttachments();
   $("input").value = "";
   $("send").disabled = true;
   try {
-    await api(`/session/${state.current}/prompt`, { method: "POST", body: JSON.stringify({ text }) });
+    await api(`/session/${state.current}/prompt`, {
+      method: "POST",
+      body: JSON.stringify(files.length ? { text, files } : { text }),
+    });
     await refreshMessages(false);
   } catch (err) {
     alert("Sending failed: " + err);
+    pendingFiles.push(...files.map((f) => ({ uri: f.uri, name: f.name })));
+    renderAttachments();
   } finally {
     $("send").disabled = false;
   }
 }
+
+function renderAttachments() {
+  const box = $("attachments");
+  if (!box) return;
+  box.hidden = pendingFiles.length === 0;
+  box.innerHTML = pendingFiles
+    .map(
+      (f, i) => `<span class="attachChip">
+        ${escape(f.name)}${
+          f.size ? ` <span class="muted">${f.size < 1024 ? `${f.size} B` : `${(f.size / 1024).toFixed(0)} KB`}</span>` : ""
+        }
+        <button type="button" data-remove="${i}" title="Remove">✕</button>
+      </span>`,
+    )
+    .join("");
+  box.querySelectorAll("button[data-remove]").forEach((btn) => {
+    btn.onclick = () => {
+      pendingFiles.splice(Number(btn.dataset.remove), 1);
+      renderAttachments();
+    };
+  });
+}
+
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, size: file.size, uri: String(reader.result) });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+$("attach").onclick = () => $("attach-input").click();
+$("attach-input").onchange = async (event) => {
+  for (const file of event.target.files ?? []) {
+    if (pendingFiles.length >= 10) break;
+    try {
+      pendingFiles.push(await readFile(file));
+    } catch {}
+  }
+  event.target.value = "";
+  renderAttachments();
+};
 
 $("open-terminal").onclick = () => {
   const session = state.sessions.find((s) => s.id === state.current) ?? null;

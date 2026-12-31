@@ -19,11 +19,11 @@ Elsewhere:
 
 Ready to run, no installation:
 
-**[ClawCode 0.4.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.4.0/ClawCode-0.4.0-x86_64.AppImage)**
+**[ClawCode 0.5.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.5.0/ClawCode-0.5.0-x86_64.AppImage)**
 
 ```sh
-chmod +x ClawCode-0.4.0-x86_64.AppImage
-./ClawCode-0.4.0-x86_64.AppImage
+chmod +x ClawCode-0.5.0-x86_64.AppImage
+./ClawCode-0.5.0-x86_64.AppImage
 ```
 
 The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`
