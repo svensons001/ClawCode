@@ -289,6 +289,10 @@ button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
 
 body.settings-open { overflow: hidden; }
 
+/* Ohne diese Regel ueberstimmt display:grid das hidden-Attribut und das
+   Fenster laesst sich nicht mehr schliessen. */
+.settingsBackdrop[hidden] { display: none; }
+
 .settingsBackdrop {
   position: fixed;
   inset: 0;
