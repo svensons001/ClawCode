@@ -22,7 +22,7 @@ const PATTERNS = [
   { name: "provider key (xai-)", re: /xai-[A-Za-z0-9]{32,}/ },
   { name: "provider key (Google API)", re: /AIza[0-9A-Za-z_-]{35}/ },
   { name: "GitHub token", re: /gh[pousr]_[A-Za-z0-9]{30,}/ },
-  { name: "private key", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+
   { name: "bearer token in a request", re: /Bearer\s+[A-Za-z0-9._-]{30,}/ },
 ];
 
@@ -104,9 +104,22 @@ function scanKnown(text, label, findings) {
   }
 }
 
+// A real private key is the header plus a base64 body. A regex that mentions the
+// header for redaction purposes has no body and must not trigger.
+const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n(?:[A-Za-z0-9+/=]{20,}\r?\n){2,}/;
+
 function scanText(text, label, findings) {
   const lines = text.split("\n");
   scanKnown(text, label, findings);
+  const block = text.match(PRIVATE_KEY_BLOCK);
+  if (block) {
+    findings.push({
+      label,
+      line: text.slice(0, block.index).split("\n").length,
+      name: "private key block",
+      sample: "-----BEGIN …--",
+    });
+  }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (line.length < 20) continue;
