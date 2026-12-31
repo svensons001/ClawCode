@@ -62,6 +62,19 @@ async function status() {
   };
 }
 
+// Stored provider keys never leave the server process: the settings panel only
+// needs to know that a key exists, not its value.
+function redactCredentials(json: any) {
+  const list = Array.isArray(json?.data) ? json.data : null;
+  if (!list) return json;
+  for (const item of list) {
+    if (item && item.value && typeof item.value === "object") {
+      item.value = { type: item.value.type ?? "value", redacted: true };
+    }
+  }
+  return json;
+}
+
 async function proxy(req: Request, path: string) {
   const url = new URL(req.url);
   const target = upstream + "/api" + path + (url.search || "");
@@ -76,6 +89,16 @@ async function proxy(req: Request, path: string) {
 
   try {
     const res = await fetch(target, init);
+
+    if (req.method === "GET" && path.startsWith("/credential")) {
+      const text = await res.text();
+      try {
+        return Response.json(redactCredentials(JSON.parse(text)), { status: res.status });
+      } catch {
+        return new Response(text, { status: res.status, headers: { "content-type": "application/json" } });
+      }
+    }
+
     const out = new Headers(res.headers);
     out.delete("content-encoding");
     out.delete("content-length");

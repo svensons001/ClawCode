@@ -15,6 +15,19 @@ const MIME = {
   ".woff2": "font/woff2",
 };
 
+// Stored provider keys never leave the main process: the UI only needs to know
+// that a key exists, not its value.
+function redactCredentials(json) {
+  const list = json && Array.isArray(json.data) ? json.data : null;
+  if (!list) return json;
+  for (const item of list) {
+    if (item && item.value && typeof item.value === "object") {
+      item.value = { type: item.value.type || "value", redacted: true };
+    }
+  }
+  return json;
+}
+
 function startServer({ webDir, upstream, password, meta }) {
   const auth = "Basic " + Buffer.from(`opencode:${password}`).toString("base64");
 
@@ -102,6 +115,18 @@ function startServer({ webDir, upstream, password, meta }) {
             headers,
             body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks),
           });
+          if (req.method === "GET" && url.pathname.slice(4).startsWith("/credential")) {
+            const text = await upstreamRes.text();
+            try {
+              res.writeHead(upstreamRes.status, { "content-type": "application/json", "cache-control": "no-store" });
+              res.end(JSON.stringify(redactCredentials(JSON.parse(text))));
+            } catch {
+              res.writeHead(upstreamRes.status, { "content-type": "application/json" });
+              res.end(text);
+            }
+            return;
+          }
+
           const out = {};
           upstreamRes.headers.forEach((v, k) => {
             if (!["content-encoding", "content-length"].includes(k)) out[k] = v;

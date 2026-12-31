@@ -40,10 +40,15 @@ The gear in the sidebar opens a settings panel with its own sections:
 | --- | --- | --- |
 | Models | 64 models grouped by provider, filter box; apply to the open session or set the default for an agent | `POST /rpc/session/{id}/model`, `PATCH /rpc/experimental/config` |
 | Agents | every agent with its default model | `PATCH /rpc/experimental/config` |
-| Providers & keys | providers, stored keys (label and integration only, never the value), add / activate / delete | `GET /rpc/provider`, `/rpc/credential` |
+| Providers & keys | providers, stored keys (label and integration only), add / activate / delete | `GET /rpc/provider`, `/rpc/credential` |
 | MCP servers | status, enable/disable, connect/disconnect, add, remove | see below |
 | Permissions | saved "always" rules, revoke | `GET/DELETE /rpc/permission/saved` |
 | General | shell, experimental switches, engine facts | `PATCH /rpc/experimental/config` |
+
+**Keys stay in the server process.** `GET /api/credential` would return the stored
+provider keys in full, so the proxy replaces every value with
+`{ type, redacted: true }` before the browser sees it. The engine keeps them; the
+UI only shows that a key exists.
 
 **MCP needs the config file.** The engine's `PUT /experimental/mcp/{server}`
 only changes the running process – the entry is gone after a reload. So the

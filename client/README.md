@@ -43,7 +43,8 @@ bun run install-desktop
 ## Settings and the config file
 
 The settings panel talks to the engine for models, agents, credentials and
-permissions. MCP servers need the config file, because the engine's MCP endpoint
+permissions. Credential values are redacted inside the main process before the
+window sees them – the UI only shows that a key exists. MCP servers need the config file, because the engine's MCP endpoint
 only changes the running process. The client therefore serves
 `GET/POST /api/config-file`: it asks the engine which config document is in use,
 returns its text, and writes it back (with a `.bak-clawcode-<timestamp>` backup)
