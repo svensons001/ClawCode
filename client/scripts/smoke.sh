@@ -26,7 +26,7 @@ URL=$(grep -oE "127.0.0.1:[0-9]+/" "$LOG" | head -1 | cut -d: -f2 | tr -d /)
 [ -n "$URL" ] || { echo "FEHLER: keine Oberflaeche im Log"; tail -5 "$LOG"; exit 1; }
 
 fail=0
-for file in / /app.js /ui.mjs /settings.js /changes.js /models.js /terminal.js /markdown.js /voice-pass.mjs /styles.css; do
+for file in / /app.js /ui.mjs /settings.js /agent-config.mjs /changes.js /models.js /terminal.js /markdown.js /voice-pass.mjs /styles.css; do
   code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$URL$file")
   type=$(curl -sI "http://127.0.0.1:$URL$file" | awk -F': ' 'tolower($1)=="content-type"{print $2}' | tr -d '\r')
   case "$file" in

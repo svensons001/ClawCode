@@ -50,6 +50,15 @@ only changes the running process. The client therefore serves
 returns its text, and writes it back (with a `.bak-clawcode-<timestamp>` backup)
 before reloading the location.
 
+Agents are edited the same way, because `steps`, `system`, `hidden`, `disabled`
+and permission rules only exist in the config file: the Agents tab shows every
+agent the engine knows, with model, mode, step limit, description, instructions
+and its permission rules (allow, ask, deny). One "utility model" covers the
+internal agents `title`, `summary` and `compaction` – the small jobs that should
+not run on the expensive model. `web/agent-config.mjs` holds that shape as pure
+functions, so the panel and the file cannot drift apart; `node --test
+web/agent-config.test.mjs` covers it.
+
 ## Database
 
 On start the client points `OPENCODE_DB` at

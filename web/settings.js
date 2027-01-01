@@ -2,6 +2,7 @@
 // Everything goes through the /rpc proxy, so the engine credentials stay server-side.
 
 import { $, api, esc, fetchModels } from "./ui.mjs";
+import { MODES, EFFECTS, UTILITY_AGENTS, newRule, readAgent, setUtilityModel, utilityModel, writeAgent } from "./agent-config.mjs";
 
 const state = {
   open: false,
@@ -15,6 +16,7 @@ const state = {
   mcp: null,
   config: null,
   configPath: null,
+  fileConfig: null,
   shells: null,
   modelDefault: null,
   voice: null,
@@ -194,7 +196,10 @@ async function showTab(tab) {
     if (tab === "general") renderGeneral();
     if (tab === "models") renderModels();
     if (tab === "voice") await renderVoice();
-    if (tab === "agents") renderAgents();
+    if (tab === "agents") {
+      await loadAgentFile();
+      renderAgents();
+    }
     if (tab === "providers") renderProviders();
     if (tab === "mcp") renderMcp();
   } catch (err) {
@@ -528,63 +533,180 @@ async function renderVoice() {
 
 /* ---------- agents ---------- */
 
-function renderAgents() {
-  $("settings-content").innerHTML = `
-    <h3>Agents</h3>
-    <p class="setMuted">Primary agents answer in the chat, subagents are used by tools. A model set here is the default for that agent.</p>
-    <div class="agentList">
-      ${(state.agents ?? [])
-        .map(
-          (a) => `<div class="agentRow">
-            <div class="agentMain">
-              <strong>${esc(a.name ?? a.id)}</strong>
-              <span class="setMuted">${esc(a.id)} · ${esc(a.mode ?? "")}</span>
-              <span class="agentDesc">${esc(a.description ?? "")}</span>
-            </div>
-            <select class="setInline" data-agent="${esc(a.id)}">
-              <option value="">engine default</option>
-              ${modelGroups()
-                .map(
-                  ([provider, models]) =>
-                    `<optgroup label="${esc(provider)}">${models
-                      .map((m) => `<option value="${esc(modelKey(m))}">${esc(m.name ?? m.modelID)}</option>`)
-                      .join("")}</optgroup>`,
-                )
-                .join("")}
-            </select>
-          </div>`,
-        )
-        .join("")}
+// The panel edits the config file, not the runtime API: steps, instructions and
+// permission rules only exist there, and the engine picks them up on reload.
+async function loadAgentFile(force = false) {
+  if (state.fileConfig && !force) return;
+  try {
+    const { text, path } = await readConfigFile();
+    state.fileConfig = text ? JSON.parse(text) : {};
+    state.filePath = path ?? "";
+    state.fileError = "";
+  } catch (err) {
+    state.fileConfig = {}; // dev server without the config-file endpoint
+    state.fileError = err.message;
+  }
+}
+
+function agentGroups() {
+  const list = state.agents ?? [];
+  const primary = list.filter((a) => !a.hidden && a.mode !== "subagent");
+  const subagents = list.filter((a) => !a.hidden && a.mode === "subagent");
+  const internal = list.filter((a) => a.hidden || UTILITY_AGENTS.includes(a.id));
+  return [
+    ["Primary agents", primary, "Answer in the chat."],
+    ["Subagents", subagents, "Started by tools such as explore or task."],
+    ["Internal", internal, "Run by the engine itself: titles, summaries, compaction."],
+  ].filter(([, rows]) => rows.length);
+}
+
+function modelOptions(selected) {
+  const groups = modelGroups()
+    .map(
+      ([provider, models]) =>
+        `<optgroup label="${esc(provider)}">${models
+          .map((m) => {
+            const key = modelKey(m);
+            return `<option value="${esc(key)}" ${key === selected ? "selected" : ""}>${esc(m.name ?? m.modelID)}</option>`;
+          })
+          .join("")}</optgroup>`,
+    )
+    .join("");
+  return `<option value="">engine default</option>${groups}`;
+}
+
+function ruleRow(agentID, rule) {
+  return `<div class="agentRule" data-rule data-agent="${esc(agentID)}">
+    <select data-rule-field="effect">${EFFECTS.map(
+      (e) => `<option value="${e}" ${rule.effect === e ? "selected" : ""}>${e}</option>`,
+    ).join("")}</select>
+    <input data-rule-field="action" value="${esc(rule.action)}" placeholder="tool.use" spellcheck="false" />
+    <input data-rule-field="resource" value="${esc(rule.resource)}" placeholder="shell:git *" spellcheck="false" />
+    <button class="danger" data-del-rule title="Remove rule">✕</button>
+  </div>`;
+}
+
+function agentCard(agent, config) {
+  const id = esc(agent.id);
+  const values = readAgent(config, agent.id);
+  const state_ = [values.disabled ? "disabled" : "", values.hidden ? "hidden" : ""].filter(Boolean).join(" · ");
+  return `<div class="agentCard" data-card="${id}">
+    <div class="agentCardHead">
+      <strong>${esc(agent.name ?? agent.id)}</strong>
+      <span class="setMuted">${esc(agent.id)}${state_ ? " · " + esc(state_) : ""}</span>
     </div>
+    <div class="setGrid">
+      <label class="setField"><span>Model</span>
+        <select class="setInline" data-field="model">${modelOptions(values.model)}</select>
+      </label>
+      <label class="setField"><span>Mode</span>
+        <select data-field="mode">
+          <option value="" ${values.mode ? "" : "selected"}>engine default</option>
+          ${MODES.map((m) => `<option value="${m}" ${values.mode === m ? "selected" : ""}>${m}</option>`).join("")}
+        </select>
+      </label>
+      <label class="setField"><span>Max steps</span>
+        <input data-field="steps" inputmode="numeric" placeholder="engine default" value="${esc(values.steps)}" />
+      </label>
+      <label class="setField"><span>Description</span>
+        <input data-field="description" placeholder="short line in the agent list" value="${esc(values.description)}" />
+      </label>
+      <label class="setField wide"><span>Instructions, added to the prompt while this agent is selected</span>
+        <textarea data-field="system" rows="2">${esc(values.system)}</textarea>
+      </label>
+    </div>
+    <div class="setChecks">
+      <label class="setCheck"><input type="checkbox" data-field="hidden" ${values.hidden ? "checked" : ""} /><span>Hidden</span></label>
+      <label class="setCheck"><input type="checkbox" data-field="disabled" ${values.disabled ? "checked" : ""} /><span>Disabled</span></label>
+    </div>
+    <div class="agentRules" data-rules="${id}">${values.permissions.map((r) => ruleRow(agent.id, r)).join("")}</div>
     <div class="setActions">
-      <button id="agents-save" class="primary">Save all</button>
+      <button data-add-rule="${id}">Add permission rule</button>
+    </div>
+  </div>`;
+}
+
+function collectAgent(card) {
+  const field = (name) => card.querySelector(`[data-field="${name}"]`);
+  return {
+    model: field("model")?.value ?? "",
+    mode: field("mode")?.value ?? "",
+    steps: field("steps")?.value ?? "",
+    hidden: Boolean(field("hidden")?.checked),
+    disabled: Boolean(field("disabled")?.checked),
+    description: field("description")?.value ?? "",
+    system: field("system")?.value ?? "",
+    permissions: [...card.querySelectorAll("[data-rule]")].map((row) => ({
+      effect: row.querySelector('[data-rule-field="effect"]').value,
+      action: row.querySelector('[data-rule-field="action"]').value,
+      resource: row.querySelector('[data-rule-field="resource"]').value,
+    })),
+  };
+}
+
+function renderAgents() {
+  const config = state.fileConfig ?? {};
+  const groups = agentGroups();
+  $("settings-content").innerHTML = `
+    <h3>Small tasks</h3>
+    <p class="setMuted">Titles, summaries and the compaction pass run on their own model. A cheap or local model keeps long sessions affordable.</p>
+    <label class="setField">
+      <span>Utility model</span>
+      <select id="agent-utility">${modelOptions(utilityModel(config))}</select>
+    </label>
+    ${
+      state.fileError
+        ? `<p class="setError">Config file not reachable (${esc(state.fileError)}). Changes cannot be saved here.</p>`
+        : `<p class="setMuted">Editing ${esc(state.filePath || "the engine config file")}.</p>`
+    }
+
+    ${groups
+      .map(
+        ([title, rows, hint]) => `
+      <h3>${esc(title)}</h3>
+      <p class="setMuted">${esc(hint)}</p>
+      ${rows.map((a) => agentCard(a, config)).join("")}`,
+      )
+      .join("")}
+
+    <div class="setActions">
+      <button id="agents-save" class="primary" ${state.fileError ? "disabled" : ""}>Save all</button>
     </div>`;
 
-  const configured = state.config?.agents ?? {};
-  $("settings-content")
-    .querySelectorAll("select[data-agent]")
-    .forEach((sel) => {
-      const val = configured[sel.dataset.agent]?.model;
-      if (val) sel.value = val;
+  const box = $("settings-content");
+  // #settings-content is the same element for every tab, so the delegated listener
+  // is installed once instead of once per render.
+  if (!box.dataset.agentHandlers) {
+    box.dataset.agentHandlers = "1";
+    box.addEventListener("click", (event) => {
+      const add = event.target.closest("[data-add-rule]");
+      if (add) {
+        const list = box.querySelector(`[data-rules="${CSS.escape(add.dataset.addRule)}"]`);
+        if (list) list.insertAdjacentHTML("beforeend", ruleRow(add.dataset.addRule, newRule()));
+        return;
+      }
+      const remove = event.target.closest("[data-del-rule]");
+      if (remove) remove.closest("[data-rule]")?.remove();
     });
+  }
 
   $("agents-save").onclick = async () => {
-    const agents = {};
-    $("settings-content")
-      .querySelectorAll("select[data-agent]")
-      .forEach((sel) => {
-        if (sel.value) agents[sel.dataset.agent] = { model: sel.value };
-      });
-    if (!Object.keys(agents).length) {
-      note("Nothing selected.", "err");
-      return;
-    }
     try {
-      await send("/experimental/config", "PATCH", { agents });
-      note("Agent models saved.", "ok");
+      const { text } = await readConfigFile();
+      const doc = text ? JSON.parse(text) : {};
+      for (const card of box.querySelectorAll("[data-card]")) {
+        writeAgent(doc, card.dataset.card, collectAgent(card));
+      }
+      setUtilityModel(doc, $("agent-utility").value);
+      await writeConfigFile(JSON.stringify(doc, null, 2) + "\n");
+      await send("/location/reload", "POST", {});
       state.config = null;
+      state.fileConfig = null;
       await loadBasics();
+      await loadAgentFile(true);
+      note("Agent settings saved.", "ok");
       document.dispatchEvent(new CustomEvent("clawcode:changed"));
+      renderAgents();
     } catch (err) {
       note("Failed: " + err.message, "err");
     }
