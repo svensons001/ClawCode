@@ -8,6 +8,7 @@ const { pathToFileURL } = require("node:url");
 const os = require("node:os");
 const { WebSocketServer, WebSocket: WsClient } = require("ws");
 const updater = require("./updater.js");
+const appDefaults = require("./defaults.js");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -365,8 +366,37 @@ function startServer({ webDir, upstream, password, meta }) {
       });
     });
 
+    // Seed the engine defaults once the server is up: the default agent model and,
+    // when this machine captured them, the MCP servers. Fire and forget - a failed
+    // seed must never keep the window from opening.
+    const seedDefaults = async () => {
+      try {
+        const info = await fetch(`${upstream}/api/config`, { headers: { authorization: auth } });
+        if (!info.ok) return;
+        const docs = await info.json();
+        const configPath = (docs.find((d) => d && d.type === "document") || {}).path;
+        if (!configPath) return;
+        await appDefaults.seed({
+          configPath,
+          reload: async () => {
+            await fetch(`${upstream}/api/location/reload`, {
+              method: "POST",
+              headers: { authorization: auth, "content-type": "application/json" },
+              body: "{}",
+            });
+          },
+          log: (message) => console.log(`[clawcode] ${message}`),
+        });
+      } catch {}
+    };
+
     server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port }));
+    server.once("listening", () => {
+      const port = server.address().port;
+      resolve({ server, port });
+      void seedDefaults();
+    });
+    server.listen(0, "127.0.0.1");
   });
 }
 

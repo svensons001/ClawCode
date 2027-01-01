@@ -4,6 +4,7 @@ import { openChanges, refreshCount } from "./changes.js";
 import { $, api, esc as escape, fmtNum, timeAgo } from "./ui.mjs";
 import { openTerminal } from "./terminal.js";
 import { openModelPicker, invalidateModels } from "./models.js";
+import { DEFAULT_MODEL, splitModel } from "./defaults.mjs";
 
 
 const state = { sessions: [], current: null, messages: [], permissions: [], renderedCount: -1, stream: null };
@@ -279,6 +280,14 @@ function connectStream() {
 async function newSession() {
   try {
     const created = (await (await api("/session", { method: "POST", body: JSON.stringify({}) })).json()).data;
+    if (created?.id) {
+      // A new session starts on the app's default model.
+      const model = splitModel(DEFAULT_MODEL);
+      await api(`/session/${created.id}/model`, {
+        method: "POST",
+        body: JSON.stringify({ model }),
+      }).catch(() => {});
+    }
     await loadSessions();
     if (created?.id) openSession(created.id);
     $("input").focus();

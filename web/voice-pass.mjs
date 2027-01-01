@@ -14,8 +14,10 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
 export const DEFAULTS = {
-  mode: "off",
-  model: "",
+  // The app ships with the voice pass on and a model chosen, so a fresh install
+  // reads like the agent from the first reply.
+  mode: "voice",
+  model: "ollama-cloud/deepseek-v4.1-flash",
   budgetMs: 12000,
   maxRewriteChars: 1500,
   maxPerRequest: 3,

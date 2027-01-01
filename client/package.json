@@ -1,7 +1,7 @@
 {
   "name": "clawcode-client",
   "productName": "ClawCode",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "ClawCode Cowork als Desktop-Client",
   "license": "MIT",
   "main": "main.js",
@@ -11,7 +11,8 @@
     "prepare-engine": "sh scripts/prepare-engine.sh",
     "install-desktop": "sh scripts/install-desktop.sh",
     "smoke": "sh scripts/smoke.sh",
-    "release": "sh scripts/release.sh"
+    "release": "sh scripts/release.sh",
+    "capture-defaults": "node scripts/capture-defaults.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -29,6 +30,7 @@
       "server.js",
       "preload.js",
       "updater.js",
+      "defaults.js",
       "node_modules/**/*"
     ],
     "extraResources": [
