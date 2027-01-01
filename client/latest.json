@@ -1,11 +1,11 @@
 {
   "channel": "stable",
-  "version": "0.9.1",
-  "tag": "v0.9.1",
-  "asset": "ClawCode-0.9.1-x86_64.AppImage",
-  "url": "https://github.com/svensons001/ClawCode/releases/download/v0.9.1/ClawCode-0.9.1-x86_64.AppImage",
-  "zsync": "https://github.com/svensons001/ClawCode/releases/download/v0.9.1/ClawCode-0.9.1-x86_64.AppImage.zsync",
-  "sha256": "1a1fd3cc69280d711817362ff74edcf88fe90a21c43b87aef17ab8706e86bba5",
-  "size": 246873449,
-  "notes": "Agents tab: model, mode, steps, instructions and per-agent permission rules; one utility model for title, summary and compaction"
+  "version": "0.9.2",
+  "tag": "v0.9.2",
+  "asset": "ClawCode-0.9.2-x86_64.AppImage",
+  "url": "https://github.com/svensons001/ClawCode/releases/download/v0.9.2/ClawCode-0.9.2-x86_64.AppImage",
+  "zsync": "https://github.com/svensons001/ClawCode/releases/download/v0.9.2/ClawCode-0.9.2-x86_64.AppImage.zsync",
+  "sha256": "9570a6238e961e607e423aaaf3881a4acefca2d37844d71e9a34808dcb9de497",
+  "size": 246877537,
+  "notes": "Obsidian settings tab: vault path, note count, today's note and appending a line"
 }
