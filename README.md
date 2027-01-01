@@ -19,15 +19,20 @@ Elsewhere:
 
 Ready to run, no installation:
 
-**[ClawCode 0.8.1 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.8.1/ClawCode-0.8.1-x86_64.AppImage)**
+**[ClawCode 0.9.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.9.0/ClawCode-0.9.0-x86_64.AppImage)**
 
 From 0.8.1 on the app updates itself: it reads
 `releases/latest/download/latest.json` and offers the update in the sidebar.
 
 ```sh
-chmod +x ClawCode-0.8.1-x86_64.AppImage
-./ClawCode-0.8.1-x86_64.AppImage
+chmod +x ClawCode-0.9.0-x86_64.AppImage
+./ClawCode-0.9.0-x86_64.AppImage
 ```
+
+A fresh installation starts with working defaults: the default agent model and
+the voice pass are seeded on first start, and MCP servers are seeded from the
+machine the app was set up on. Existing settings are only filled in, never
+overwritten.
 
 The engine travels inside the AppImage. Direct start needs FUSE 2 (`libfuse2t64`
 on Ubuntu 24.04+); otherwise run it with `--appimage-extract-and-run`. All

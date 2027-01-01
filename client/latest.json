@@ -1,11 +1,11 @@
 {
   "channel": "stable",
-  "version": "0.8.1",
-  "tag": "v0.8.1",
-  "asset": "ClawCode-0.8.1-x86_64.AppImage",
-  "url": "https://github.com/svensons001/ClawCode/releases/download/v0.8.1/ClawCode-0.8.1-x86_64.AppImage",
-  "zsync": "https://github.com/svensons001/ClawCode/releases/download/v0.8.1/ClawCode-0.8.1-x86_64.AppImage.zsync",
-  "sha256": "aa109f2f34d4f168e45a7aa3dd1bb77a900d4331b5073f53618107c2859beecc",
-  "size": 246865257,
-  "notes": "Update channel with delta support and full-download fallback"
+  "version": "0.9.0",
+  "tag": "v0.9.0",
+  "asset": "ClawCode-0.9.0-x86_64.AppImage",
+  "url": "https://github.com/svensons001/ClawCode/releases/download/v0.9.0/ClawCode-0.9.0-x86_64.AppImage",
+  "zsync": "https://github.com/svensons001/ClawCode/releases/download/v0.9.0/ClawCode-0.9.0-x86_64.AppImage.zsync",
+  "sha256": "e252b35a9719b518d36c77569457bbfe58b54d985023e2b6291c67831cf5f561",
+  "size": 246869352,
+  "notes": "Fresh installs start with working defaults: default agent model, voice pass on, MCP servers from the setup machine"
 }
