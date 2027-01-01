@@ -30,6 +30,7 @@ const TABS = [
   { id: "agents", label: "Agents" },
   { id: "providers", label: "Providers & keys" },
   { id: "mcp", label: "MCP servers" },
+  { id: "obsidian", label: "Obsidian" },
   { id: "permissions", label: "Permissions" },
   { id: "general", label: "General" },
 ];
@@ -192,6 +193,7 @@ async function showTab(tab) {
     await loadBasics();
     if (tab === "providers") await loadCredentials();
     if (tab === "mcp") await loadMcp();
+    if (tab === "obsidian") await renderObsidian();
     if (tab === "permissions") await renderPermissions();
     if (tab === "general") renderGeneral();
     if (tab === "models") renderModels();
@@ -1003,6 +1005,131 @@ function renderMcp() {
       $("mcp-target").value = "";
       await loadBasics();
       await reload(`${name} added.`);
+    } catch (err) {
+      note("Failed: " + err.message, "err");
+    }
+  };
+}
+
+/* ---------- obsidian ---------- */
+
+function since(ms) {
+  const diff = Date.now() - ms;
+  const min = Math.round(diff / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} d ago`;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+async function readObsidian() {
+  const res = await fetch("/api/obsidian", { cache: "no-store" });
+  if (!res.ok) throw new Error(`obsidian: ${res.status}`);
+  return res.json();
+}
+
+async function renderObsidian() {
+  let data;
+  try {
+    data = await readObsidian();
+  } catch (err) {
+    $("settings-content").innerHTML = `<p class="setError">Obsidian not reachable: ${esc(err.message)}</p>`;
+    return;
+  }
+  state.obsidian = data;
+  const notes = data.recent ?? [];
+  $("settings-content").innerHTML = `
+    <h3>Obsidian</h3>
+    <p class="setMuted">A vault is a folder of Markdown files. The app reads it and appends to today's note; Obsidian itself is not required.</p>
+
+    <label class="setField">
+      <span>Vault folder</span>
+      <input id="ob-vault" class="setInput" value="${esc(data.vault ?? "")}" placeholder="/home/you/Obsidian/MyVault" spellcheck="false" />
+    </label>
+    ${
+      (data.available ?? []).length
+        ? `<div class="setActions">${data.available
+            .map((p) => `<button data-vault="${esc(p)}">${esc(p.replace(/^\/home\/[^/]+\//, "~/"))}</button>`)
+            .join("")}</div>`
+        : ""
+    }
+    <div class="setActions">
+      <button id="ob-save" class="primary">Use this vault</button>
+      <span class="setMuted">${data.exists ? `${data.notes} Markdown files · ${data.writable ? "writable" : "read-only"}` : "no vault found"}</span>
+    </div>
+
+    <h3>Today's note</h3>
+    <p class="setMuted">${esc(data.daily?.path ?? "–")}</p>
+    <label class="setField wide">
+      <span>Append a line</span>
+      <textarea id="ob-text" rows="2" placeholder="What happened?"></textarea>
+    </label>
+    <div class="setActions">
+      <button id="ob-append" ${data.exists && data.writable ? "" : "disabled"}>Append</button>
+    </div>
+
+    <h3>Recent notes</h3>
+    <div class="agentList">
+      ${
+        notes.length
+          ? notes
+              .map(
+                (n) => `<div class="agentRow">
+                  <div class="agentMain">
+                    <strong>${esc(n.title)}</strong>
+                    <span class="setMuted">${esc(n.file)}</span>
+                  </div>
+                  <span class="setMuted">${esc(since(n.mtime))}</span>
+                </div>`,
+              )
+              .join("")
+          : `<p class="setMuted">No Markdown files in this vault yet.</p>`
+      }
+    </div>`;
+
+  $("ob-save").onclick = async () => {
+    try {
+      const res = await fetch("/api/obsidian", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ vault: $("ob-vault").value }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? res.status);
+      note("Vault set.", "ok");
+      await renderObsidian();
+    } catch (err) {
+      note("Failed: " + err.message, "err");
+    }
+  };
+
+  $("settings-content").querySelectorAll("button[data-vault]").forEach((b) => {
+    b.onclick = () => {
+      $("ob-vault").value = b.dataset.vault;
+      $("ob-save").click();
+    };
+  });
+
+  $("ob-append").onclick = async () => {
+    const text = $("ob-text").value.trim();
+    if (!text) {
+      note("Nothing to append.", "err");
+      return;
+    }
+    try {
+      const res = await fetch("/api/obsidian/note", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? res.status);
+      $("ob-text").value = "";
+      note(`Appended to ${body.file.split("/").pop()}.`, "ok");
+      await renderObsidian();
     } catch (err) {
       note("Failed: " + err.message, "err");
     }

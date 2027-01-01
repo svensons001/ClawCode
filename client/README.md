@@ -59,6 +59,18 @@ not run on the expensive model. `web/agent-config.mjs` holds that shape as pure
 functions, so the panel and the file cannot drift apart; `node --test
 web/agent-config.test.mjs` covers it.
 
+## Obsidian
+
+A vault is a folder of Markdown files, so the client reads and writes it directly
+instead of talking to the Obsidian app. The Obsidian tab shows the vault path, how
+many notes it holds, the recent ones, and appends a line to today's note
+(`<vault>/Journal/YYYY-MM-DD.md`) – one `- HH:MM text` bullet per entry.
+
+The path and the daily folder live in `~/.config/clawcode/obsidian.json`.
+Clowys vault `OpenClaw-Memory` on the node is linked over sshfs into
+`~/Obsidian/OpenClaw-Memory` (systemd user unit `clowy-vault.service`), so both
+apps work on the same files.
+
 ## Database
 
 On start the client points `OPENCODE_DB` at

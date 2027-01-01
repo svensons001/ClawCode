@@ -9,6 +9,7 @@ const os = require("node:os");
 const { WebSocketServer, WebSocket: WsClient } = require("ws");
 const updater = require("./updater.js");
 const appDefaults = require("./defaults.js");
+const obsidian = require("./obsidian.js");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -224,6 +225,58 @@ function startServer({ webDir, upstream, password, meta }) {
         const text = fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : "";
         res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({ path: configPath, text, exists: fs.existsSync(configPath) }));
+        return;
+      }
+
+      // Obsidian: a vault is just a Markdown folder, so the client reads and
+      // writes it directly. Nothing here goes through the engine.
+      if (url.pathname === "/api/obsidian") {
+        if (req.method === "POST") {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          let body = null;
+          try {
+            body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          } catch {}
+          const patch = {};
+          if (body && typeof body.vault === "string") {
+            const vault = body.vault.trim();
+            if (vault) {
+              let isDir = false;
+              try {
+                isDir = fs.statSync(vault).isDirectory();
+              } catch {}
+              if (!isDir) {
+                res.writeHead(400, { "content-type": "application/json" });
+                res.end(JSON.stringify({ error: "not a folder" }));
+                return;
+              }
+            }
+            patch.vault = vault;
+          }
+          if (body && typeof body.dailyFolder === "string") patch.dailyFolder = body.dailyFolder.trim() || "Journal";
+          obsidian.saveSettings(patch);
+        }
+        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify(obsidian.status()));
+        return;
+      }
+
+      if (url.pathname === "/api/obsidian/note" && req.method === "POST") {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        let body = null;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {}
+        try {
+          const result = obsidian.appendToDaily(body?.text, { date: body?.date });
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ ok: true, ...result, status: obsidian.status() }));
+        } catch (err) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: String(err.message ?? err) }));
+        }
         return;
       }
 
