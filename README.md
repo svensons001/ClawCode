@@ -19,14 +19,14 @@ Elsewhere:
 
 Ready to run, no installation:
 
-**[ClawCode 0.9.0 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.9.0/ClawCode-0.9.0-x86_64.AppImage)**
+**[ClawCode 0.9.1 - AppImage (x86_64, 236 MB)](https://github.com/svensons001/ClawCode/releases/download/v0.9.1/ClawCode-0.9.1-x86_64.AppImage)**
 
 From 0.8.1 on the app updates itself: it reads
 `releases/latest/download/latest.json` and offers the update in the sidebar.
 
 ```sh
-chmod +x ClawCode-0.9.0-x86_64.AppImage
-./ClawCode-0.9.0-x86_64.AppImage
+chmod +x ClawCode-0.9.1-x86_64.AppImage
+./ClawCode-0.9.1-x86_64.AppImage
 ```
 
 A fresh installation starts with working defaults: the default agent model and
